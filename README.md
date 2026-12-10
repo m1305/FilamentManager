@@ -24,3 +24,12 @@ Neu erzeugen (Checkouts von SpoolmanDB, BambuStudio, OrcaSlicer vorausgesetzt):
 
 Für einen anderen Drucker `PRINTER` in `tools/build_data.py` anpassen (z. B. "Bambu Lab P1S 0.4 nozzle").
 Die Zuordnung Rolle → Profil steht in `FilamentDb.kt` (`matchProfile`), Tests in `DbTest.kt`.
+
+## Automatischer Build (GitHub Actions)
+Bei jedem Push auf `main` baut `.github/workflows/build.yml` die signierte APK, führt die Tests aus
+und veröffentlicht sie unter **Releases** als `Filament-<version>.apk` (Tag `v<versionName>`).
+Bei gleicher `versionName` wird die APK im bestehenden Release ersetzt – für ein neues Release
+`versionCode` und `versionName` in `app/build.gradle.kts` erhöhen.
+
+Benötigte Repository-Secrets: `KEYSTORE_BASE64` (`base64 -w0 filament-release.jks`),
+`KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
