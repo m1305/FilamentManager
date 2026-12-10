@@ -39,7 +39,7 @@ class ScreenshotTest {
             override val onBackPressedDispatcher = OnBackPressedDispatcher()
             override val lifecycle: Lifecycle get() = lo.lifecycle
         }
-        CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides owner) { FilamentTheme(content) }
+        CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides owner) { FilamentTheme(content = content) }
     }
 
     @Test fun list() = paparazzi.snapshot { Wrap { ListScreen(sample, {}, {}, { _, _, _ -> }) } }
@@ -61,6 +61,10 @@ class ScreenshotTest {
     private val mine = AppSettings(materials = setOf("PLA", "PETG", "TPU"), diameters = setOf(1.75))
     @Test fun settings() = paparazzi.snapshot { Wrap { SettingsScreen(mine, {}, {}, {}, profiles) } }
     @Test fun editMine() = paparazzi.snapshot { Wrap { EditSpoolScreen(null, db, profiles, mine, {}, { _, _ -> }) } }
+    @Test fun settingsDark() = paparazzi.snapshot {
+        FilamentTheme(dark = true) { SettingsScreen(mine.copy(theme = ThemeMode.DARK), {}, {}, {}, profiles) }
+    }
+    @Test fun listDark() = paparazzi.snapshot { FilamentTheme(dark = true) { ListScreen(sample, {}, {}, { _, _, _ -> }) } }
     @Test fun usage() = paparazzi.snapshot { Wrap { UsageDialog(sample[0], {}, { _, _ -> }) } }
 
     @Test fun math() {

@@ -7,12 +7,16 @@ import org.json.JSONObject
 val ALL_DIAMETERS = listOf(1.75, 2.85)
 const val OTHER_MATERIAL = "Andere"
 
+enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Hell"), DARK("Dunkel") }
+
 data class AppSettings(
     /** Materialien, die beim Anlegen angeboten werden (Reihenfolge wie Materials.densities) */
     val materials: Set<String> = Materials.densities.keys.toSet(),
     val diameters: Set<Double> = ALL_DIAMETERS.toSet(),
     /** Datenbank-Auswahl auf die gewählten Materialien/Durchmesser beschränken */
     val filterDb: Boolean = true,
+    /** Erscheinungsbild: wie System, immer hell oder immer dunkel */
+    val theme: ThemeMode = ThemeMode.SYSTEM,
 ) {
     val materialList: List<String> get() = Materials.densities.keys.filter { it in materials }
     val diameterList: List<Double> get() = ALL_DIAMETERS.filter { it in diameters }
@@ -35,6 +39,7 @@ data class AppSettings(
         .put("materials", JSONArray(materials.toList()))
         .put("diameters", JSONArray(diameters.toList()))
         .put("filterDb", filterDb)
+        .put("theme", theme.name)
         .toString()
 
     companion object {
@@ -48,6 +53,7 @@ data class AppSettings(
                     materials = m?.ifEmpty { null } ?: AppSettings().materials,
                     diameters = d?.ifEmpty { null } ?: AppSettings().diameters,
                     filterDb = o.optBoolean("filterDb", true),
+                    theme = runCatching { ThemeMode.valueOf(o.optString("theme")) }.getOrDefault(ThemeMode.SYSTEM),
                 )
             }.getOrDefault(AppSettings())
         }

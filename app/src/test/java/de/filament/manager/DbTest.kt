@@ -55,6 +55,9 @@ class DbTest {
         assertTrue(kept.isNotEmpty() && kept.size < lines.size)
         assertTrue(kept.all { l -> l.diameters.isEmpty() || 1.75 in l.diameters })
         assertEquals(s, AppSettings.fromJson(s.toJson()))
+        val t = s.copy(theme = ThemeMode.DARK)
+        assertEquals(ThemeMode.DARK, AppSettings.fromJson(t.toJson()).theme)
+        assertEquals(ThemeMode.SYSTEM, AppSettings.fromJson("""{"materials":["PLA"]}""").theme)
     }
 
     private fun match(brand: String, line: String, material: String) =

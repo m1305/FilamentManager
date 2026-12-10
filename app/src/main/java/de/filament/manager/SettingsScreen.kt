@@ -33,6 +33,19 @@ fun SettingsScreen(
             Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            SettingsCard("Erscheinungsbild", "„System“ folgt der Einstellung des Handys.") {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ThemeMode.entries.forEachIndexed { i, mode ->
+                        SegmentedButton(
+                            selected = settings.theme == mode,
+                            onClick = { onChange(settings.copy(theme = mode)) },
+                            shape = SegmentedButtonDefaults.itemShape(i, ThemeMode.entries.size),
+                            label = { Text(mode.label) },
+                        )
+                    }
+                }
+            }
+
             SettingsCard(
                 "Materialien",
                 "Nur diese Materialien werden beim Anlegen einer Rolle angeboten.",
