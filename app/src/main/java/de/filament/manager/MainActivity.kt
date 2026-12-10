@@ -176,6 +176,9 @@ fun App(vm: SpoolViewModel = viewModel()) {
                 profiles = vm.profiles,
                 settings = vm.settings,
                 template = rebuyFrom?.let { vm.get(it) },
+                recentColors = vm.spools.sortedByDescending { it.created }
+                    .map { PresetColor(it.colorName, it.colorArgb) }.distinctBy { it.argb }.take(8),
+                onCustomColorsChange = { vm.updateSettings(vm.settings.copy(customColors = it)) },
                 onCancel = { editing = false; rebuyFrom = null },
                 onSave = { spool, start ->
                     val id = vm.upsert(spool, start)

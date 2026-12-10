@@ -150,4 +150,19 @@ class DbTest {
         out.insert(0, "Herstellerprofil: $vendor, generisch: $generic, keins: $none\n")
         File("build/match_report.txt").writeText(out.toString())
     }
+
+    @Test fun colorsHsvRoundtrip() {
+        for (c in listOf(0xFFFF0000, 0xFF1E88E5, 0xFF000000, 0xFFFFFFFF, 0xFF7B3F00, 0xFF00FF80)) {
+            val (h, sat, v) = argbToHsv(c)
+            assertEquals(argbToHex(c), argbToHex(hsvToArgb(h, sat, v)))
+        }
+        assertEquals("#1E88E5", argbToHex(0xFF1E88E5))
+    }
+
+    @Test fun customColorsJson() {
+        val s = AppSettings(customColors = listOf(PresetColor("Galaxy Blue", 0xFF1A2B6D), PresetColor("", 0xFF00FF00)))
+        val back = AppSettings.fromJson(s.toJson())
+        assertEquals(s.customColors, back.customColors)
+        assertEquals(emptyList<PresetColor>(), AppSettings.fromJson("{}").customColors)
+    }
 }

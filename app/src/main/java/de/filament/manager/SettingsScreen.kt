@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
@@ -26,6 +26,26 @@ fun SettingsScreen(
     updateCheck: UpdateCheckState = UpdateCheckState.Idle,
     onCheckUpdate: () -> Unit = {},
 ) {
+    // null = kein Dialog, -1 = neue Farbe, >=0 = bearbeiten
+    var colorDialog by remember { mutableStateOf<Int?>(null) }
+    colorDialog?.let { idx ->
+        val editing = settings.customColors.getOrNull(idx)
+        ColorPickerDialog(
+            title = if (editing != null) "Farbe bearbeiten" else "Neue Farbe",
+            initialArgb = editing?.argb ?: 0xFF1E88E5,
+            initialName = editing?.name ?: "",
+            showSaveOption = false,
+            onDismiss = { colorDialog = null },
+            onConfirm = { a, n, _ ->
+                val c = PresetColor(n, a)
+                onChange(settings.copy(customColors =
+                    if (editing != null) settings.customColors.toMutableList().also { it[idx] = c } else settings.customColors + c))
+                colorDialog = null
+            },
+            onDelete = editing?.let { { onChange(settings.copy(customColors = settings.customColors.filterIndexed { i, _ -> i != idx })); colorDialog = null } },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -94,6 +114,16 @@ fun SettingsScreen(
                         onChange(settings.copy(diameters = if (on) settings.diameters + d else settings.diameters - d))
                     }
                 }
+            }
+
+            SettingsCard("Eigene Farben", "Erscheinen beim Anlegen einer Rolle unter „Meine Farben“. Antippen zum Bearbeiten.") {
+                if (settings.customColors.isNotEmpty()) FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    settings.customColors.forEachIndexed { i, c -> NamedColor(c, false, onClick = { colorDialog = i }) }
+                }
+                TextButton(onClick = { colorDialog = -1 }) { Text("+ Farbe hinzufügen") }
             }
 
             SettingsCard("Filament-Datenbank", null) {

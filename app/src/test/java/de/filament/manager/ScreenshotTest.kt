@@ -14,6 +14,8 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.File
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 class ScreenshotTest {
@@ -82,6 +84,21 @@ class ScreenshotTest {
     }
     @Test fun settingsUpdate() = paparazzi.snapshot {
         Wrap { SettingsScreen(mine, {}, {}, {}, profiles, appVersion = "1.4", updateCheck = UpdateCheckState.Result("Du hast die neueste Version (1.4).")) }
+    }
+    @Test fun editColors() = paparazzi.snapshot {
+        Wrap {
+            Column(Modifier.padding(16.dp)) {
+                ColorPalette(
+                    selectedArgb = 0xFF1A2B6D,
+                    myColors = listOf(PresetColor("Galaxy Blue", 0xFF1A2B6D), PresetColor("Mint", 0xFF98E2C6)),
+                    recent = listOf(PresetColor("Jade White", 0xFFF2F2EA), PresetColor("Bambu Green", 0xFF00AE42)),
+                    onSelect = {}, onAddCustom = {}, onEditCustom = {},
+                )
+            }
+        }
+    }
+    @Test fun colorPicker() = paparazzi.snapshot {
+        Wrap { ColorPickerDialog("Eigene Farbe", 0xFF1A2B6D, "Galaxy Blue", true, {}, { _, _, _ -> }) }
     }
     @Test fun usage() = paparazzi.snapshot { Wrap { UsageDialog(sample[0], {}, { _, _ -> }) } }
 

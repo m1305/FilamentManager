@@ -30,6 +30,9 @@ fun EditSpoolScreen(
     onSave: (Spool, Double?) -> Unit,
     /** Vorlage für eine neue Rolle (z. B. "Nachkaufen"); wird nur verwendet, wenn spool == null */
     template: Spool? = null,
+    /** Farben bestehender Rollen, neueste zuerst */
+    recentColors: List<PresetColor> = emptyList(),
+    onCustomColorsChange: (List<PresetColor>) -> Unit = {},
 ) {
     val isNew = spool == null
     val src = spool ?: template
@@ -48,6 +51,8 @@ fun EditSpoolScreen(
     var fromDb by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var pickingProfile by remember { mutableStateOf(false) }
+    /** null = kein Dialog, -1 = neue Farbe, >=0 = eigene Farbe bearbeiten */
+    var colorDialog by remember { mutableStateOf<Int?>(null) }
 
     if (picking) {
         DbPickerScreen(db, filter = settings.takeIf { it.filterDb }, onCancel = { picking = false }, onPick = { p ->
@@ -81,6 +86,27 @@ fun EditSpoolScreen(
     val manual = profiles?.get(profile)
     val auto = profiles?.let { matchProfile(it.profiles, brand, line, material) }
     val shownProfile = manual ?: auto
+
+    colorDialog?.let { idx ->
+        val editing = settings.customColors.getOrNull(idx)
+        ColorPickerDialog(
+            title = if (editing != null) "Farbe bearbeiten" else "Eigene Farbe",
+            initialArgb = editing?.argb ?: colorArgb,
+            initialName = editing?.name ?: "",
+            showSaveOption = editing == null,
+            onDismiss = { colorDialog = null },
+            onConfirm = { a, n, save ->
+                colorArgb = a
+                if (n.isNotBlank()) colorName = n
+                when {
+                    editing != null -> onCustomColorsChange(settings.customColors.toMutableList().also { it[idx] = PresetColor(n, a) })
+                    save -> onCustomColorsChange(settings.customColors + PresetColor(n, a))
+                }
+                colorDialog = null
+            },
+            onDelete = editing?.let { { onCustomColorsChange(settings.customColors.filterIndexed { i, _ -> i != idx }); colorDialog = null } },
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -150,17 +176,26 @@ fun EditSpoolScreen(
             }
 
             Section("Farbe") {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    val isPreset = presetColors.any { it.argb == colorArgb }
-                    if (!isPreset) ColorDot(Color(colorArgb), size = 36, selected = true)
-                    presetColors.forEach { c ->
-                        ColorDot(Color(c.argb), size = 36, selected = colorArgb == c.argb) {
-                            val wasPreset = colorName.isBlank() || presetColors.any { it.name == colorName }
-                            colorArgb = c.argb
-                            if (wasPreset) colorName = c.name
-                        }
-                    }
-                }
+                val myColors = settings.customColors
+                val known = myColors + presetColors
+                val recent = buildList {
+                    // aktuelle Farbe (z. B. aus der Datenbank) zeigen, wenn sie sonst nirgends auftaucht
+                    if (known.none { it.argb == colorArgb } && recentColors.none { it.argb == colorArgb })
+                        add(PresetColor(colorName, colorArgb))
+                    addAll(recentColors.filter { r -> known.none { it.argb == r.argb } })
+                }.distinctBy { it.argb }.take(8)
+                ColorPalette(
+                    selectedArgb = colorArgb,
+                    myColors = myColors,
+                    recent = recent,
+                    onSelect = { c ->
+                        val wasPalette = colorName.isBlank() || (known + recent).any { it.name == colorName }
+                        colorArgb = c.argb
+                        if (wasPalette && c.name.isNotBlank()) colorName = c.name
+                    },
+                    onAddCustom = { colorDialog = -1 },
+                    onEditCustom = { colorDialog = it },
+                )
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(colorName, { colorName = it }, label = { Text("Farbname (z. B. Galaxy Black)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }

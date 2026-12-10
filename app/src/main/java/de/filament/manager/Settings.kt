@@ -21,6 +21,8 @@ data class AppSettings(
     val groupSame: Boolean = true,
     /** Beim Start auf GitHub nach einer neuen App-Version suchen */
     val checkUpdates: Boolean = true,
+    /** Selbst angelegte Farben ("Meine Farben") */
+    val customColors: List<PresetColor> = emptyList(),
 ) {
     val materialList: List<String> get() = Materials.densities.keys.filter { it in materials }
     val diameterList: List<Double> get() = ALL_DIAMETERS.filter { it in diameters }
@@ -46,6 +48,7 @@ data class AppSettings(
         .put("theme", theme.name)
         .put("groupSame", groupSame)
         .put("checkUpdates", checkUpdates)
+        .put("customColors", JSONArray(customColors.map { JSONObject().put("name", it.name).put("argb", it.argb) }))
         .toString()
 
     companion object {
@@ -61,6 +64,10 @@ data class AppSettings(
                     filterDb = o.optBoolean("filterDb", true),
                     groupSame = o.optBoolean("groupSame", true),
                     checkUpdates = o.optBoolean("checkUpdates", true),
+                    customColors = o.optJSONArray("customColors")?.let { a ->
+                        (0 until a.length()).map { a.getJSONObject(it) }
+                            .map { PresetColor(it.optString("name"), it.getLong("argb")) }
+                    } ?: emptyList(),
                     theme = runCatching { ThemeMode.valueOf(o.optString("theme")) }.getOrDefault(ThemeMode.SYSTEM),
                 )
             }.getOrDefault(AppSettings())
