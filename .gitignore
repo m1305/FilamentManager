@@ -1,0 +1,12 @@
+# Build
+build/
+.gradle/
+.kotlin/
+local.properties
+*.apk
+*.zip
+screenshots*.png
+
+# Signaturschlüssel – niemals ins Repository!
+*.jks
+keystore.properties

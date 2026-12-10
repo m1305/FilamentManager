@@ -1,1 +1,26 @@
 # FilamentManager
+
+Android-App zur Verwaltung von 3D-Druck-Filament: Rollen, Verbrauch und Restmenge, Filament-Datenbank (SpoolmanDB) und Druckeinstellungen für den Bambu Lab A1.
+
+Kotlin + Jetpack Compose, Daten lokal in `spools.json` (App-Speicher, Android-Backup aktiv).
+
+## Bauen
+    ./gradlew assembleRelease      # -> app/build/outputs/apk/release/app-release.apk
+    ./gradlew testDebug            # Rechentests
+    ./gradlew recordPaparazziDebug # Screenshots -> app/src/test/snapshots/images
+
+Signiert wird mit `filament-release.jks` / `keystore.properties`.
+Diese beiden Dateien aufbewahren: Updates der App lassen sich nur mit demselben Schlüssel installieren.
+
+## Filament-Datenbank & Druckprofile (ab Version 1.1)
+- `app/src/main/assets/spoolmandb.json`: SpoolmanDB (https://github.com/Donkie/SpoolmanDB, MIT).
+  In der App über ⋮ → „Filament-Datenbank“ → „Jetzt aktualisieren“ neu ladbar (lädt das GitHub-ZIP).
+- `app/src/main/assets/profiles_a1.json`: Filamentprofile für Bambu Lab A1 / 0,4 mm Düse aus
+  Bambu Studio und der OrcaSlicer Filament Library (beide AGPL-3.0), Vererbung aufgelöst.
+
+Neu erzeugen (Checkouts von SpoolmanDB, BambuStudio, OrcaSlicer vorausgesetzt):
+
+    python3 tools/build_data.py <SpoolmanDB> <BambuStudio> <OrcaSlicer> app/src/main/assets
+
+Für einen anderen Drucker `PRINTER` in `tools/build_data.py` anpassen (z. B. "Bambu Lab P1S 0.4 nozzle").
+Die Zuordnung Rolle → Profil steht in `FilamentDb.kt` (`matchProfile`), Tests in `DbTest.kt`.

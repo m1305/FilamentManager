@@ -1,0 +1,73 @@
+package de.filament.manager
+
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.cash.paparazzi.DeviceConfig
+import app.cash.paparazzi.Paparazzi
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+
+class ScreenshotTest {
+    @get:Rule
+    val paparazzi = Paparazzi(deviceConfig = DeviceConfig.PIXEL_6, theme = "android:Theme.Material.Light.NoActionBar")
+
+    private val db = parseDb(File("src/main/assets/spoolmandb.json").readText(), false)
+    private val profiles = parseProfiles(File("src/main/assets/profiles_a1.json").readText())
+
+    private val now = 1_765_000_000_000L
+    private val sample = listOf(
+        Spool(1, "Bambu Lab", "PLA", "Charcoal", 0xFF000000, 1.75, 1000.0, 250.0, 22.99, now,
+            listOf(Usage(11, 312.0, "Werkzeughalter", now), Usage(12, 145.5, "Benchy x3", now + 1000)), line = "Matte", density = 1.32),
+        Spool(2, "eSun", "PETG", "Blau", 0xFF1E88E5, 1.75, 1000.0, 0.0, 22.0, now, listOf(Usage(21, 905.0, "", now))),
+        Spool(3, "Prusament", "PLA", "Orange", 0xFFFB8C00, 1.75, 1000.0, 0.0, null, now, listOf(Usage(31, 700.0, "", now))),
+        Spool(4, "Polymaker", "PLA", "Weiß", 0xFFF5F5F5, 1.75, 1000.0, 0.0, null, now, line = "PolyTerra"),
+    )
+
+    @Composable
+    private fun Wrap(content: @Composable () -> Unit) {
+        val lo = LocalLifecycleOwner.current
+        val owner = object : OnBackPressedDispatcherOwner {
+            override val onBackPressedDispatcher = OnBackPressedDispatcher()
+            override val lifecycle: Lifecycle get() = lo.lifecycle
+        }
+        CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides owner) { FilamentTheme(content) }
+    }
+
+    @Test fun list() = paparazzi.snapshot { Wrap { ListScreen(sample, {}, {}, { _, _, _ -> }) } }
+    @Test fun detail() = paparazzi.snapshot { Wrap { DetailScreen(sample[0], profiles, {}, {}, {}, {}, { _, _ -> }, {}) } }
+    @Test fun detailOrca() = paparazzi.snapshot { Wrap { DetailScreen(sample[1], profiles, {}, {}, {}, {}, { _, _ -> }, {}) } }
+    @Test fun edit() = paparazzi.snapshot { Wrap { EditSpoolScreen(null, db, profiles, AppSettings(), {}, { _, _ -> }) } }
+    @Test fun pickerMakers() = paparazzi.snapshot { Wrap { DbPickerScreen(db, onCancel = {}, onPick = {}) } }
+    @Test fun pickerBambu() = paparazzi.snapshot { Wrap { DbPickerScreen(db, onCancel = {}, onPick = {}, initialManufacturer = "Bambu Lab") } }
+    @Test fun settingsCards() = paparazzi.snapshot {
+        Wrap {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(12.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                listOf(sample[0], sample[1], sample[2]).forEach { s ->
+                    val (p, manual) = s.effectiveProfile(profiles)
+                    PrintSettingsCard(profiles.printer, p, manual, s.brand, {})
+                }
+            }
+        }
+    }
+    private val mine = AppSettings(materials = setOf("PLA", "PETG", "TPU"), diameters = setOf(1.75))
+    @Test fun settings() = paparazzi.snapshot { Wrap { SettingsScreen(mine, {}, {}, {}, profiles) } }
+    @Test fun editMine() = paparazzi.snapshot { Wrap { EditSpoolScreen(null, db, profiles, mine, {}, { _, _ -> }) } }
+    @Test fun usage() = paparazzi.snapshot { Wrap { UsageDialog(sample[0], {}, { _, _ -> }) } }
+
+    @Test fun math() {
+        val s = sample[2]
+        assertEquals(300.0, s.remaining, 0.001)
+        assertEquals(2.98, s.gramsPerMeter, 0.01)
+        assertEquals(1.75, parseNum("1,75")!!, 0.0)
+        assertEquals("1000", fmtInput(1000.0))
+    }
+}
