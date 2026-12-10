@@ -5,7 +5,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AddShoppingCart
+import androidx.compose.material.icons.filled.Archive
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Remove
@@ -32,6 +36,8 @@ fun DetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    onArchive: (Boolean) -> Unit = {},
+    onRebuy: () -> Unit = {},
     onAddUsage: (Double, String) -> Unit,
     onDeleteUsage: (Long) -> Unit,
 ) {
@@ -39,6 +45,7 @@ fun DetailScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var usageToDelete by remember { mutableStateOf<Usage?>(null) }
     var pickingProfile by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -47,12 +54,35 @@ fun DetailScreen(
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") } },
                 actions = {
                     IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, "Bearbeiten") }
-                    IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, "Löschen") }
+                    Box {
+                        IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr") }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(if (spool.archived) "Aus dem Archiv holen" else "Ins Archiv verschieben") },
+                                leadingIcon = { Icon(if (spool.archived) Icons.Default.Unarchive else Icons.Default.Archive, null) },
+                                onClick = { menu = false; onArchive(!spool.archived) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Nachkaufen (neue Rolle)") },
+                                leadingIcon = { Icon(Icons.Default.AddShoppingCart, null) },
+                                onClick = { menu = false; onRebuy() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Löschen") },
+                                leadingIcon = { Icon(Icons.Default.Delete, null) },
+                                onClick = { menu = false; confirmDelete = true },
+                            )
+                        }
+                    }
                 },
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (spool.archived) ExtendedFloatingActionButton(
+                onClick = onRebuy,
+                icon = { Icon(Icons.Default.AddShoppingCart, null) },
+                text = { Text("Nachkaufen") },
+            ) else ExtendedFloatingActionButton(
                 onClick = { showUsage = true },
                 icon = { Icon(Icons.Default.Remove, null) },
                 text = { Text("Verbrauch eintragen") },
@@ -64,6 +94,16 @@ fun DetailScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (spool.archived) item {
+                Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Archive, null)
+                        Spacer(Modifier.width(10.dp))
+                        Text("Diese Rolle ist archiviert.", Modifier.weight(1f))
+                        TextButton(onClick = { onArchive(false) }) { Text("Zurückholen") }
+                    }
+                }
+            }
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -88,7 +128,10 @@ fun DetailScreen(
                             modifier = Modifier.fillMaxWidth().height(10.dp),
                             drawStopIndicator = {},
                         )
-                        if (spool.fraction < LOW_THRESHOLD) {
+                        if (spool.remaining <= 0.0 && !spool.archived) {
+                            Spacer(Modifier.height(8.dp))
+                            Text("Leer – über ⋮ ins Archiv verschieben oder nachkaufen", color = Color(0xFFE53935), fontWeight = FontWeight.Medium)
+                        } else if (spool.fraction < LOW_THRESHOLD && !spool.archived) {
                             Spacer(Modifier.height(8.dp))
                             Text("Fast leer – Nachkauf einplanen!", color = Color(0xFFE53935), fontWeight = FontWeight.Medium)
                         }

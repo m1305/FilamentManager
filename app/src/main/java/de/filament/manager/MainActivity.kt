@@ -4,7 +4,19 @@ import android.os.Bundle
 import android.graphics.Color as AndroidColor
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import java.time.LocalDate
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -58,39 +70,118 @@ fun FilamentTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable ()
     MaterialTheme(colorScheme = scheme, content = content)
 }
 
-/** Einfache Navigation: Liste -> Detail -> Bearbeiten */
+/** Einfache Navigation: Liste -> Detail -> Bearbeiten, dazu Einstellungen und Archiv */
 @Composable
 fun App(vm: SpoolViewModel = viewModel()) {
+    val context = LocalContext.current
     var detailId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var editId by rememberSaveable { mutableStateOf<Long?>(null) }   // -1 = neue Rolle
+    var editId by rememberSaveable { mutableStateOf<Long?>(null) }
     var editing by rememberSaveable { mutableStateOf(false) }
+    var rebuyFrom by rememberSaveable { mutableStateOf<Long?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showArchive by rememberSaveable { mutableStateOf(false) }
     var dbDialog by rememberSaveable { mutableStateOf(false) }
+    var emptyPrompt by rememberSaveable { mutableStateOf<Long?>(null) }
+    var pendingImport by remember { mutableStateOf<Backup?>(null) }
+
+    fun toast(msg: String) = Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+
+    /** Verbrauch buchen; ist die Rolle danach leer, Archivieren vorschlagen. */
+    fun addUsage(id: Long, g: Double, note: String) {
+        vm.addUsage(id, g, note)
+        val s = vm.get(id)
+        if (s != null && !s.archived && s.remaining <= 0.0) emptyPrompt = id
+    }
+
+    fun openUrl(url: String) {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .onFailure { toast("Kein Browser gefunden") }
+    }
+
+    fun startRebuy(id: Long) {
+        rebuyFrom = id; editId = null; editing = true
+    }
+
+    // --- Datensicherung über den Android-Dateidialog ---
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            context.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(vm.exportJson().toByteArray()) }
+        }.onSuccess { toast("Sicherung gespeichert: ${vm.spools.size} Rollen") }
+            .onFailure { toast("Speichern fehlgeschlagen: ${it.message}") }
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val text = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().toString(Charsets.UTF_8) }
+            vm.parseBackup(text)
+        }.onSuccess { pendingImport = it }
+            .onFailure { toast("Die Datei ist keine gültige Filament-Sicherung.") }
+    }
 
     if (dbDialog) DbInfoDialog(vm.db, vm.profiles, vm.updateState, vm::updateDb, onDismiss = { dbDialog = false; vm.resetUpdateState() })
 
+    pendingImport?.let { b ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("Sicherung importieren") },
+            text = {
+                Text(
+                    "Die Sicherung enthält ${b.spools.size} Rollen" +
+                        (b.exported?.let { " (gespeichert am ${it.take(10).split("-").reversed().joinToString(".")})" } ?: "") + ".\n\n" +
+                        "„Ersetzen“ löscht deine aktuellen ${vm.spools.size} Rollen und übernimmt die Sicherung samt Einstellungen.\n" +
+                        "„Hinzufügen“ ergänzt nur Rollen, die noch fehlen."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    val n = vm.applyBackup(b, replace = true); pendingImport = null
+                    detailId = null; toast("$n Rollen wiederhergestellt")
+                }) { Text("Ersetzen") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { pendingImport = null }) { Text("Abbrechen") }
+                    TextButton(onClick = {
+                        val n = vm.applyBackup(b, replace = false); pendingImport = null
+                        toast(if (n == 0) "Keine neuen Rollen gefunden" else "$n Rollen hinzugefügt")
+                    }) { Text("Hinzufügen") }
+                }
+            },
+        )
+    }
+
+    emptyPrompt?.let { id ->
+        val s = vm.get(id)
+        if (s == null) emptyPrompt = null else AlertDialog(
+            onDismissRequest = { emptyPrompt = null },
+            title = { Text("Rolle ist leer") },
+            text = { Text("„${s.title}“ ist aufgebraucht. Ins Archiv verschieben? Der Verlauf bleibt erhalten.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.setArchived(id, true); emptyPrompt = null
+                    if (detailId == id) detailId = null
+                }) { Text("Archivieren") }
+            },
+            dismissButton = { TextButton(onClick = { emptyPrompt = null }) { Text("Behalten") } },
+        )
+    }
+
     when {
-        showSettings && !editing -> {
-            BackHandler { showSettings = false }
-            SettingsScreen(
-                settings = vm.settings,
-                onChange = vm::updateSettings,
-                onBack = { showSettings = false },
-                onOpenDb = { dbDialog = true },
-                profiles = vm.profiles,
-            )
-        }
         editing -> {
-            BackHandler { editing = false }
+            BackHandler { editing = false; rebuyFrom = null }
             EditSpoolScreen(
                 spool = editId?.let { vm.get(it) },
                 db = vm.db,
                 profiles = vm.profiles,
                 settings = vm.settings,
-                onCancel = { editing = false },
+                template = rebuyFrom?.let { vm.get(it) },
+                onCancel = { editing = false; rebuyFrom = null },
                 onSave = { spool, start ->
                     val id = vm.upsert(spool, start)
                     editing = false
+                    rebuyFrom = null
+                    showArchive = false
                     detailId = id
                 },
             )
@@ -102,19 +193,55 @@ fun App(vm: SpoolViewModel = viewModel()) {
                 profiles = vm.profiles,
                 onSetProfile = { vm.setProfile(detailId!!, it) },
                 onBack = { detailId = null },
-                onEdit = { editId = detailId; editing = true },
+                onEdit = { editId = detailId; rebuyFrom = null; editing = true },
                 onDelete = { vm.delete(detailId!!); detailId = null },
-                onAddUsage = { g, note -> vm.addUsage(detailId!!, g, note) },
+                onArchive = { a ->
+                    vm.setArchived(detailId!!, a)
+                    toast(if (a) "Ins Archiv verschoben" else "Zurück in der Übersicht")
+                    if (a) detailId = null
+                },
+                onRebuy = { startRebuy(detailId!!) },
+                onAddUsage = { g, note -> addUsage(detailId!!, g, note) },
                 onDeleteUsage = { vm.deleteUsage(detailId!!, it) },
             )
         }
+        showSettings -> {
+            BackHandler { showSettings = false }
+            SettingsScreen(
+                settings = vm.settings,
+                onChange = vm::updateSettings,
+                onBack = { showSettings = false },
+                onOpenDb = { dbDialog = true },
+                profiles = vm.profiles,
+                onExport = { exportLauncher.launch("filament-sicherung-${LocalDate.now()}.json") },
+                onImport = { importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream")) },
+                appVersion = vm.appVersion,
+                updateCheck = vm.updateCheck,
+                onCheckUpdate = { vm.checkForUpdate(manual = true) },
+            )
+        }
+        showArchive -> {
+            BackHandler { showArchive = false }
+            ArchiveScreen(
+                spools = vm.spools.filter { it.archived },
+                onBack = { showArchive = false },
+                onOpen = { detailId = it },
+                onRebuy = { startRebuy(it) },
+            )
+        }
         else -> ListScreen(
-            spools = vm.spools,
+            spools = vm.spools.filterNot { it.archived },
             onOpen = { detailId = it },
-            onAdd = { editId = null; editing = true },
-            onAddUsage = { id, g, note -> vm.addUsage(id, g, note) },
+            onAdd = { editId = null; rebuyFrom = null; editing = true },
+            onAddUsage = { id, g, note -> addUsage(id, g, note) },
             onOpenSettings = { showSettings = true },
             onOpenDb = { dbDialog = true },
+            groupSame = vm.settings.groupSame,
+            archivedCount = vm.spools.count { it.archived },
+            onOpenArchive = { showArchive = true },
+            update = vm.update,
+            onDownloadUpdate = { vm.update?.let { openUrl(it.apkUrl ?: it.pageUrl) } },
+            onDismissUpdate = vm::dismissUpdate,
         )
     }
 }

@@ -17,6 +17,10 @@ data class AppSettings(
     val filterDb: Boolean = true,
     /** Erscheinungsbild: wie System, immer hell oder immer dunkel */
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    /** Gleiche Rollen (Hersteller, Linie, Farbe, Material) in der Übersicht zusammenfassen */
+    val groupSame: Boolean = true,
+    /** Beim Start auf GitHub nach einer neuen App-Version suchen */
+    val checkUpdates: Boolean = true,
 ) {
     val materialList: List<String> get() = Materials.densities.keys.filter { it in materials }
     val diameterList: List<Double> get() = ALL_DIAMETERS.filter { it in diameters }
@@ -40,6 +44,8 @@ data class AppSettings(
         .put("diameters", JSONArray(diameters.toList()))
         .put("filterDb", filterDb)
         .put("theme", theme.name)
+        .put("groupSame", groupSame)
+        .put("checkUpdates", checkUpdates)
         .toString()
 
     companion object {
@@ -53,6 +59,8 @@ data class AppSettings(
                     materials = m?.ifEmpty { null } ?: AppSettings().materials,
                     diameters = d?.ifEmpty { null } ?: AppSettings().diameters,
                     filterDb = o.optBoolean("filterDb", true),
+                    groupSame = o.optBoolean("groupSame", true),
+                    checkUpdates = o.optBoolean("checkUpdates", true),
                     theme = runCatching { ThemeMode.valueOf(o.optString("theme")) }.getOrDefault(ThemeMode.SYSTEM),
                 )
             }.getOrDefault(AppSettings())

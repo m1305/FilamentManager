@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -45,7 +46,40 @@ class SpoolViewModel(app: Application) : AndroidViewModel(app) {
         AppSettings.save(getApplication(), s)
     }
 
+    /** Installierte Version, z. B. "1.4" */
+    val appVersion: String = runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull() ?: "?"
+
+    /** Gefundenes, neueres Release (null = keins oder ausgeblendet) */
+    var update by mutableStateOf<UpdateInfo?>(null)
+        private set
+    var updateCheck by mutableStateOf<UpdateCheckState>(UpdateCheckState.Idle)
+        private set
+
+    fun checkForUpdate(manual: Boolean) {
+        if (updateCheck == UpdateCheckState.Running) return
+        updateCheck = UpdateCheckState.Running
+        viewModelScope.launch(Dispatchers.IO) {
+            val r = runCatching { fetchLatestRelease() }
+            withContext(Dispatchers.Main) {
+                r.onSuccess { info ->
+                    val newer = isNewerVersion(info.version, appVersion)
+                    update = if (newer) info else null
+                    updateCheck = UpdateCheckState.Result(
+                        if (newer) "Version ${info.version} ist verfügbar." else "Du hast die neueste Version ($appVersion)."
+                    )
+                }.onFailure {
+                    // Automatische Prüfung schlägt still fehl (z. B. offline); nur bei manueller Prüfung melden
+                    updateCheck = if (manual) UpdateCheckState.Result("Prüfung fehlgeschlagen: ${it.message ?: "keine Verbindung"}")
+                    else UpdateCheckState.Idle
+                }
+            }
+        }
+    }
+
+    fun dismissUpdate() { update = null }
+
     init {
+        if (settings.checkUpdates) checkForUpdate(manual = false)
         viewModelScope.launch(Dispatchers.IO) {
             val p = runCatching { parseProfiles(app.assets.open("profiles_a1.json").bufferedReader().readText()) }.getOrNull()
             val d = loadDb()
@@ -96,6 +130,31 @@ class SpoolViewModel(app: Application) : AndroidViewModel(app) {
 
     fun resetUpdateState() { updateState = UpdateState.Idle }
 
+    fun setArchived(spoolId: Long, archived: Boolean) {
+        save(spools.map { if (it.id == spoolId) it.copy(archived = archived) else it })
+    }
+
+    // ---- Datensicherung ----
+
+    fun exportJson(): String = backupJson(spools, settings)
+
+    /** Liest eine Sicherung; wirft eine Exception, wenn die Datei keine gültige Sicherung ist. */
+    fun parseBackup(text: String): Backup = parseBackupText(text)
+
+    /** replace = alles ersetzen (inkl. Einstellungen); sonst nur Rollen hinzufügen, die noch nicht existieren. */
+    fun applyBackup(b: Backup, replace: Boolean): Int {
+        return if (replace) {
+            save(b.spools)
+            b.settings?.let { updateSettings(it) }
+            b.spools.size
+        } else {
+            val ids = spools.map { it.id }.toSet()
+            val added = b.spools.filter { it.id !in ids }
+            save(spools + added)
+            added.size
+        }
+    }
+
     fun setProfile(spoolId: Long, profile: String?) {
         save(spools.map { if (it.id == spoolId) it.copy(profile = profile) else it })
     }
@@ -132,7 +191,7 @@ class SpoolViewModel(app: Application) : AndroidViewModel(app) {
             save(spools + spool.copy(id = id, created = System.currentTimeMillis(), usages = usages))
             id
         } else {
-            save(spools.map { if (it.id == spool.id) spool.copy(usages = it.usages, created = it.created) else it })
+            save(spools.map { if (it.id == spool.id) spool.copy(usages = it.usages, created = it.created, archived = it.archived) else it })
             spool.id
         }
     }
@@ -149,4 +208,31 @@ class SpoolViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteUsage(spoolId: Long, usageId: Long) {
         save(spools.map { s -> if (s.id == spoolId) s.copy(usages = s.usages.filterNot { it.id == usageId }) else s })
     }
+}
+
+fun backupJson(spools: List<Spool>, settings: AppSettings): String = JSONObject()
+    .put("format", "filament-backup")
+    .put("version", 1)
+    .put("exported", java.time.LocalDateTime.now().toString())
+    .put("spools", JSONArray().apply { spools.forEach { put(it.toJson()) } })
+    .put("settings", JSONObject(settings.toJson()))
+    .toString(2)
+
+data class Backup(val spools: List<Spool>, val settings: AppSettings?, val exported: String?)
+
+fun parseBackupText(text: String): Backup {
+    val t = text.trim()
+    // Auch die reine Rollenliste (spools.json) wird akzeptiert
+    if (t.startsWith("[")) {
+        val arr = JSONArray(t)
+        return Backup((0 until arr.length()).map { Spool.fromJson(arr.getJSONObject(it)) }, null, null)
+    }
+    val o = JSONObject(t)
+    require(o.optString("format") == "filament-backup") { "Keine Filament-Sicherung" }
+    val arr = o.getJSONArray("spools")
+    return Backup(
+        spools = (0 until arr.length()).map { Spool.fromJson(arr.getJSONObject(it)) },
+        settings = o.optJSONObject("settings")?.let { AppSettings.fromJson(it.toString()) },
+        exported = o.optString("exported").ifBlank { null },
+    )
 }

@@ -33,3 +33,17 @@ Bei gleicher `versionName` wird die APK im bestehenden Release ersetzt – für 
 
 Benötigte Repository-Secrets: `KEYSTORE_BASE64` (`base64 -w0 filament-release.jks`),
 `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+
+## Funktionen (Stand 1.4)
+- Rollen mit Verbrauch in Gramm, Metern oder per Waage; berechnete Restmenge und Restlänge
+- Filament-Datenbank (Hersteller/Farbe auswählen) und Druckeinstellungen für den Bambu Lab A1
+- Gleiche Rollen werden in der Übersicht zusammengefasst (aufklappbar, jede Rolle einzeln sichtbar)
+- Archiv für leere Rollen inkl. „Nachkaufen“
+- Datensicherung: Export/Import als JSON-Datei (Einstellungen → Datensicherung)
+- Update-Hinweis: Die App prüft beim Start das neueste GitHub-Release (`UPDATE_REPO` in `UpdateCheck.kt`).
+  Funktioniert nur, solange das Repository öffentlich ist.
+
+## Ideen für später
+- **AMS lite / Drucker-Anbindung:** Belegung der AMS-Slots anzeigen und Verbrauch eines Drucks automatisch
+  abbuchen – direkt über den Drucker (LAN/MQTT, abhängig von der A1-Firmware) oder über die
+  Bambu-Lab-Integration in Home Assistant. Vor der Umsetzung den aktuellen Stand prüfen.

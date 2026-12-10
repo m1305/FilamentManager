@@ -60,6 +60,55 @@ class DbTest {
         assertEquals(ThemeMode.SYSTEM, AppSettings.fromJson("""{"materials":["PLA"]}""").theme)
     }
 
+    @Test fun backupRoundtrip() {
+        val now = 1_765_000_000_000L
+        val spools = listOf(
+            Spool(1, "Bambu Lab", "PLA", "Charcoal", 0xFF000000, 1.75, 1000.0, 250.0, 22.99, now,
+                listOf(Usage(11, 312.5, "Halter", now)), line = "Matte", density = 1.32, profile = "Bambu PLA Matte"),
+            Spool(2, "eSun", "PETG", "Blau", 0xFF1E88E5, 1.75, 1000.0, 0.0, null, now,
+                listOf(Usage(21, 1000.0, "", now)), archived = true),
+        )
+        val settings = AppSettings(materials = setOf("PLA"), diameters = setOf(1.75), theme = ThemeMode.DARK, groupSame = false)
+        val b = parseBackupText(backupJson(spools, settings))
+        assertEquals(spools, b.spools)
+        assertEquals(settings, b.settings)
+        assertTrue(b.exported != null)
+        // reine Rollenliste wird ebenfalls akzeptiert
+        val plain = org.json.JSONArray().apply { spools.forEach { put(it.toJson()) } }.toString()
+        assertEquals(spools, parseBackupText(plain).spools)
+        // fremde JSON-Datei wird abgelehnt
+        assertTrue(runCatching { parseBackupText("{\"foo\":1}") }.isFailure)
+    }
+
+    @Test fun grouping() {
+        val now = 1L
+        val a = Spool(1, "Bambu Lab", "PLA", "Black", 0, 1.75, 1000.0, 0.0, null, now, line = "Basic")
+        val b = a.copy(id = 2, usages = listOf(Usage(1, 600.0, "", now)))
+        val c = a.copy(id = 3, colorName = "White")
+        assertEquals(a.groupKey, b.groupKey)
+        assertTrue(a.groupKey != c.groupKey)
+        assertEquals(0.7f, groupFraction(listOf(a, b)), 0.001f)
+    }
+
+    @Test fun updateVersionCompare() {
+        assertTrue(isNewerVersion("1.4", "1.3"))
+        assertTrue(isNewerVersion("v1.10", "1.9.2"))
+        assertTrue(isNewerVersion("1.3.1", "1.3"))
+        assertTrue(!isNewerVersion("1.3", "1.3"))
+        assertTrue(!isNewerVersion("1.2.1", "1.3"))
+        assertTrue(!isNewerVersion("1.3", "1.3.0"))
+    }
+
+    @Test fun updateParse() {
+        // Ausschnitt einer echten Antwort von api.github.com/repos/m1305/FilamentManager/releases/latest
+        val json = """{"tag_name":"v1.3","html_url":"https://github.com/m1305/FilamentManager/releases/tag/v1.3",
+            "assets":[{"name":"Filament-1.3.apk","browser_download_url":"https://github.com/m1305/FilamentManager/releases/download/v1.3/Filament-1.3.apk"}]}"""
+        val u = parseLatestRelease(json)
+        assertEquals("1.3", u.version)
+        assertEquals("https://github.com/m1305/FilamentManager/releases/download/v1.3/Filament-1.3.apk", u.apkUrl)
+        assertEquals(null, parseLatestRelease("""{"tag_name":"v2.0","html_url":"x","assets":[]}""").apkUrl)
+    }
+
     private fun match(brand: String, line: String, material: String) =
         matchProfile(profiles.profiles, brand, line, material)?.name
 

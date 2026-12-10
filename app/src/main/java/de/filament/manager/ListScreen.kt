@@ -16,6 +16,9 @@ import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.*
@@ -40,7 +43,14 @@ fun ListScreen(
     onAddUsage: (Long, Double, String) -> Unit,
     onOpenSettings: () -> Unit = {},
     onOpenDb: () -> Unit = {},
+    groupSame: Boolean = true,
+    archivedCount: Int = 0,
+    onOpenArchive: () -> Unit = {},
+    update: UpdateInfo? = null,
+    onDownloadUpdate: () -> Unit = {},
+    onDismissUpdate: () -> Unit = {},
 ) {
+    var expanded by rememberSaveable { mutableStateOf(listOf<String>()) }
     var moreMenu by remember { mutableStateOf(false) }
     var filter by rememberSaveable { mutableStateOf<String?>(null) }
     var sort by rememberSaveable { mutableStateOf(SortMode.REMAINING) }
@@ -50,15 +60,18 @@ fun ListScreen(
     var usageFor by remember { mutableStateOf<Spool?>(null) }
 
     val materials = spools.map { it.material }.distinct().sorted()
-    val shown = spools
+    val filtered = spools
         .filter { filter == null || it.material == filter }
-        .filter { q -> query.isBlank() || listOf(q.brand, q.colorName, q.material).any { it.contains(query.trim(), true) } }
+        .filter { q -> query.isBlank() || listOf(q.brand, q.line, q.colorName, q.material).any { it.contains(query.trim(), true) } }
+    // Gleiche Rollen zu Gruppen zusammenfassen; innerhalb der Gruppe die angebrochene Rolle zuerst
+    val shown: List<List<Spool>> = (if (groupSame) filtered.groupBy { it.groupKey }.values.toList() else filtered.map { listOf(it) })
+        .map { g -> g.sortedBy { it.fraction } }
         .let { list ->
             when (sort) {
-                SortMode.REMAINING -> list.sortedBy { it.fraction }
-                SortMode.NAME -> list.sortedBy { it.title.lowercase() }
-                SortMode.MATERIAL -> list.sortedWith(compareBy({ it.material }, { it.title.lowercase() }))
-                SortMode.NEWEST -> list.sortedByDescending { it.created }
+                SortMode.REMAINING -> list.sortedBy { groupFraction(it) }
+                SortMode.NAME -> list.sortedBy { it[0].title.lowercase() }
+                SortMode.MATERIAL -> list.sortedWith(compareBy({ it[0].material }, { it[0].title.lowercase() }))
+                SortMode.NEWEST -> list.sortedByDescending { g -> g.maxOf { it.created } }
             }
         }
 
@@ -101,6 +114,11 @@ fun ListScreen(
                                 onClick = { moreMenu = false; onOpenSettings() },
                             )
                             DropdownMenuItem(
+                                text = { Text(if (archivedCount > 0) "Archiv ($archivedCount)" else "Archiv") },
+                                leadingIcon = { Icon(Icons.Default.Archive, null) },
+                                onClick = { moreMenu = false; onOpenArchive() },
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Filament-Datenbank") },
                                 leadingIcon = { Icon(Icons.Default.Storage, null) },
                                 onClick = { moreMenu = false; onOpenDb() },
@@ -114,8 +132,8 @@ fun ListScreen(
             ExtendedFloatingActionButton(onClick = onAdd, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Neue Rolle") })
         },
     ) { pad ->
-        if (spools.isEmpty()) {
-            EmptyState(Modifier.padding(pad))
+        if (spools.isEmpty() && update == null) {
+            EmptyState(Modifier.padding(pad), archivedCount, onOpenArchive)
             return@Scaffold
         }
         LazyColumn(
@@ -123,6 +141,7 @@ fun ListScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            if (update != null) item { UpdateBanner(update, onDownloadUpdate, onDismissUpdate) }
             item { SummaryCard(spools) }
             if (materials.size > 1) item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -132,8 +151,19 @@ fun ListScreen(
                     }
                 }
             }
-            items(shown, key = { it.id }) { s ->
-                SpoolCard(s, onClick = { onOpen(s.id) }, onQuickUse = { usageFor = s })
+            items(shown, key = { g -> if (g.size == 1) "s${g[0].id}" else "g${g[0].groupKey}" }) { g ->
+                if (g.size == 1) {
+                    SpoolCard(g[0], onClick = { onOpen(g[0].id) }, onQuickUse = { usageFor = g[0] })
+                } else {
+                    val key = g[0].groupKey
+                    GroupCard(
+                        g,
+                        expanded = key in expanded,
+                        onToggle = { expanded = if (key in expanded) expanded - key else expanded + key },
+                        onOpen = onOpen,
+                        onQuickUse = { usageFor = it },
+                    )
+                }
             }
             if (shown.isEmpty()) item {
                 Text("Keine passenden Rollen.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -147,7 +177,7 @@ fun ListScreen(
 }
 
 @Composable
-private fun EmptyState(modifier: Modifier) {
+private fun EmptyState(modifier: Modifier, archivedCount: Int = 0, onOpenArchive: () -> Unit = {}) {
     Column(
         modifier.fillMaxSize().padding(32.dp),
         verticalArrangement = Arrangement.Center,
@@ -161,6 +191,10 @@ private fun EmptyState(modifier: Modifier) {
             "Tippe auf „Neue Rolle“, um dein erstes Filament anzulegen.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (archivedCount > 0) {
+            Spacer(Modifier.height(12.dp))
+            TextButton(onClick = onOpenArchive) { Text("Archiv öffnen ($archivedCount)") }
+        }
     }
 }
 
@@ -331,3 +365,134 @@ fun DbInfoDialog(
 
 private fun germanDate(iso: String): String =
     runCatching { java.time.LocalDate.parse(iso).format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")) }.getOrDefault(iso)
+
+fun groupFraction(g: List<Spool>): Float {
+    val net = g.sumOf { it.netWeight }
+    return if (net <= 0) 0f else (g.sumOf { it.remaining } / net).toFloat().coerceIn(0f, 1f)
+}
+
+private val shortDate = java.text.SimpleDateFormat("dd.MM.yy", java.util.Locale.GERMANY)
+
+/** Mehrere gleiche Rollen als eine Karte; aufgeklappt mit jeder einzelnen Rolle. */
+@Composable
+internal fun GroupCard(
+    g: List<Spool>,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    onOpen: (Long) -> Unit,
+    onQuickUse: (Spool) -> Unit,
+) {
+    val first = g[0]
+    val frac = groupFraction(g)
+    val remaining = g.sumOf { it.remaining }
+    val net = g.sumOf { it.netWeight }
+    Card(Modifier.fillMaxWidth()) {
+        Column {
+            Row(
+                Modifier.fillMaxWidth().clickable(onClick = onToggle)
+                    .padding(start = 14.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box {
+                    SpoolGraphic(Color(first.colorArgb), frac, Modifier.size(52.dp))
+                    Badge(Modifier.align(Alignment.TopEnd)) { Text("${g.size}×") }
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(first.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${first.material} · ${fmt(first.diameter, 2)} mm · ${g.size} Rollen",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    LinearProgressIndicator(
+                        progress = { frac },
+                        color = levelColor(frac),
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                        strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+                        modifier = Modifier.fillMaxWidth().height(8.dp),
+                        drawStopIndicator = {},
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row {
+                        Text(fmtGrams(remaining), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                        Text(
+                            "  gesamt von ${fmtGrams(net)} · ≈ ${fmt(g.sumOf { it.remainingMeters })} m",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Icon(
+                    if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    if (expanded) "Zuklappen" else "Einzelne Rollen anzeigen",
+                    modifier = Modifier.padding(12.dp),
+                )
+            }
+            if (expanded) {
+                HorizontalDivider()
+                g.forEachIndexed { i, s ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onOpen(s.id) }.padding(start = 14.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SpoolGraphic(Color(s.colorArgb), s.fraction, Modifier.size(32.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Row {
+                                Text("Rolle ${i + 1}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                Text(
+                                    "  " + when {
+                                        s.used <= 0 -> "voll"
+                                        else -> "angebrochen"
+                                    } + " · seit ${shortDate.format(java.util.Date(s.created))}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            LinearProgressIndicator(
+                                progress = { s.fraction },
+                                color = levelColor(s.fraction),
+                                trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                                strokeCap = androidx.compose.ui.graphics.StrokeCap.Round,
+                                modifier = Modifier.fillMaxWidth().height(6.dp),
+                                drawStopIndicator = {},
+                            )
+                            Text(
+                                "${fmtGrams(s.remaining)} · ${fmt(s.fraction * 100.0)} %",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        }
+                        IconButton(onClick = { onQuickUse(s) }) {
+                            Icon(Icons.Default.RemoveCircleOutline, "Verbrauch eintragen", tint = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateBanner(update: UpdateInfo, onDownload: () -> Unit, onDismiss: () -> Unit) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(start = 16.dp, top = 14.dp, end = 8.dp, bottom = 6.dp)) {
+            Text("Neue Version ${update.version} verfügbar", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "Lade die APK herunter und öffne sie, um die App zu aktualisieren. Deine Daten bleiben erhalten.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onDismiss) { Text("Später") }
+                TextButton(onClick = onDownload) { Text("Herunterladen") }
+            }
+        }
+    }
+}

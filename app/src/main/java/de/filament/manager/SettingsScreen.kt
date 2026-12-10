@@ -20,6 +20,11 @@ fun SettingsScreen(
     onBack: () -> Unit,
     onOpenDb: () -> Unit,
     profiles: ProfileSet?,
+    onExport: () -> Unit = {},
+    onImport: () -> Unit = {},
+    appVersion: String = "",
+    updateCheck: UpdateCheckState = UpdateCheckState.Idle,
+    onCheckUpdate: () -> Unit = {},
 ) {
     Scaffold(
         topBar = {
@@ -44,6 +49,15 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+
+            SettingsCard("Übersicht", null) {
+                SwitchRow(
+                    title = "Gleiche Rollen zusammenfassen",
+                    subtitle = "Rollen mit gleichem Hersteller, Linie, Farbe und Material als eine Karte. Antippen zeigt jede einzelne Rolle.",
+                    checked = settings.groupSame,
+                    enabled = true,
+                ) { onChange(settings.copy(groupSame = it)) }
             }
 
             SettingsCard(
@@ -90,6 +104,34 @@ fun SettingsScreen(
                     enabled = true,
                 ) { onChange(settings.copy(filterDb = it)) }
                 TextButton(onClick = onOpenDb) { Text("Datenbank-Stand & Aktualisierung") }
+            }
+
+            SettingsCard(
+                "Datensicherung",
+                "Speichert alle Rollen, den Verlauf und die Einstellungen in einer Datei, z. B. in Google Drive oder Downloads.",
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = onExport, modifier = Modifier.weight(1f)) { Text("Exportieren") }
+                    OutlinedButton(onClick = onImport, modifier = Modifier.weight(1f)) { Text("Importieren") }
+                }
+            }
+
+            SettingsCard("App-Updates", "Installiert: Version $appVersion") {
+                SwitchRow(
+                    title = "Beim Start nach Updates suchen",
+                    subtitle = "Zeigt einen Hinweis, sobald auf GitHub eine neue Version bereitsteht",
+                    checked = settings.checkUpdates,
+                    enabled = true,
+                ) { onChange(settings.copy(checkUpdates = it)) }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedButton(onClick = onCheckUpdate, enabled = updateCheck != UpdateCheckState.Running) { Text("Jetzt prüfen") }
+                    Spacer(Modifier.width(12.dp))
+                    when (updateCheck) {
+                        UpdateCheckState.Running -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        is UpdateCheckState.Result -> Text(updateCheck.message, style = MaterialTheme.typography.bodySmall)
+                        UpdateCheckState.Idle -> {}
+                    }
+                }
             }
 
             if (profiles != null) SettingsCard("Drucker", null) {

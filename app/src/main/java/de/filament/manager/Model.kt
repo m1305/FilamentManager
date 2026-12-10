@@ -31,7 +31,13 @@ data class Spool(
     val density: Double? = null,
     /** Manuell gewähltes Druckprofil; null = automatisch zuordnen */
     val profile: String? = null,
+    /** Leere/aufgebrauchte Rolle, die nicht mehr in der Übersicht erscheint */
+    val archived: Boolean = false,
 ) {
+    /** Schlüssel für "gleiche Rolle": Hersteller, Linie, Farbe, Material, Durchmesser */
+    val groupKey: String
+        get() = listOf(brand, line, colorName, material).joinToString("|") { it.trim().lowercase() } + "|" + diameter
+
     val used: Double get() = usages.sumOf { it.grams }
     val remaining: Double get() = (netWeight - used).coerceAtLeast(0.0)
     val fraction: Float get() = if (netWeight <= 0) 0f else (remaining / netWeight).toFloat().coerceIn(0f, 1f)
@@ -55,6 +61,7 @@ data class Spool(
         put("line", line)
         if (density != null) put("density", density)
         if (profile != null) put("profile", profile)
+        if (archived) put("archived", true)
         put("usages", JSONArray().apply {
             usages.forEach { u ->
                 put(JSONObject().apply {
@@ -86,6 +93,7 @@ data class Spool(
                 line = o.optString("line"),
                 density = if (o.has("density")) o.getDouble("density") else null,
                 profile = if (o.has("profile")) o.getString("profile") else null,
+                archived = o.optBoolean("archived", false),
             )
         }
     }

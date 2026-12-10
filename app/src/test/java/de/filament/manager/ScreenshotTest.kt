@@ -30,6 +30,12 @@ class ScreenshotTest {
         Spool(2, "eSun", "PETG", "Blau", 0xFF1E88E5, 1.75, 1000.0, 0.0, 22.0, now, listOf(Usage(21, 905.0, "", now))),
         Spool(3, "Prusament", "PLA", "Orange", 0xFFFB8C00, 1.75, 1000.0, 0.0, null, now, listOf(Usage(31, 700.0, "", now))),
         Spool(4, "Polymaker", "PLA", "Weiß", 0xFFF5F5F5, 1.75, 1000.0, 0.0, null, now, line = "PolyTerra"),
+        Spool(5, "Bambu Lab", "PLA", "Charcoal", 0xFF000000, 1.75, 1000.0, 250.0, 22.99, now + 5000, line = "Matte", density = 1.32),
+        Spool(6, "Bambu Lab", "PLA", "Charcoal", 0xFF000000, 1.75, 1000.0, 250.0, 22.99, now + 9000, line = "Matte", density = 1.32),
+    )
+    private val archived = listOf(
+        Spool(7, "eSun", "PETG", "Rot", 0xFFE53935, 1.75, 1000.0, 0.0, 20.0, now, listOf(Usage(71, 1000.0, "", now)), archived = true),
+        Spool(8, "Sunlu", "PLA+", "Gelb", 0xFFFDD835, 1.75, 1000.0, 0.0, null, now, listOf(Usage(81, 985.0, "", now)), archived = true),
     )
 
     @Composable
@@ -43,8 +49,8 @@ class ScreenshotTest {
     }
 
     @Test fun list() = paparazzi.snapshot { Wrap { ListScreen(sample, {}, {}, { _, _, _ -> }) } }
-    @Test fun detail() = paparazzi.snapshot { Wrap { DetailScreen(sample[0], profiles, {}, {}, {}, {}, { _, _ -> }, {}) } }
-    @Test fun detailOrca() = paparazzi.snapshot { Wrap { DetailScreen(sample[1], profiles, {}, {}, {}, {}, { _, _ -> }, {}) } }
+    @Test fun detail() = paparazzi.snapshot { Wrap { DetailScreen(sample[0], profiles, onSetProfile = {}, onBack = {}, onEdit = {}, onDelete = {}, onAddUsage = { _, _ -> }, onDeleteUsage = {}) } }
+    @Test fun detailOrca() = paparazzi.snapshot { Wrap { DetailScreen(sample[1], profiles, onSetProfile = {}, onBack = {}, onEdit = {}, onDelete = {}, onAddUsage = { _, _ -> }, onDeleteUsage = {}) } }
     @Test fun edit() = paparazzi.snapshot { Wrap { EditSpoolScreen(null, db, profiles, AppSettings(), {}, { _, _ -> }) } }
     @Test fun pickerMakers() = paparazzi.snapshot { Wrap { DbPickerScreen(db, onCancel = {}, onPick = {}) } }
     @Test fun pickerBambu() = paparazzi.snapshot { Wrap { DbPickerScreen(db, onCancel = {}, onPick = {}, initialManufacturer = "Bambu Lab") } }
@@ -65,6 +71,18 @@ class ScreenshotTest {
         FilamentTheme(dark = true) { SettingsScreen(mine.copy(theme = ThemeMode.DARK), {}, {}, {}, profiles) }
     }
     @Test fun listDark() = paparazzi.snapshot { FilamentTheme(dark = true) { ListScreen(sample, {}, {}, { _, _, _ -> }) } }
+    @Test fun listGrouped() = paparazzi.snapshot { Wrap { ListScreen(sample, {}, {}, { _, _, _ -> }, archivedCount = 2) } }
+    @Test fun groupExpanded() = paparazzi.snapshot {
+        Wrap { GroupCard(listOf(sample[0], sample[4], sample[5]), expanded = true, onToggle = {}, onOpen = {}, onQuickUse = {}) }
+    }
+    @Test fun archive() = paparazzi.snapshot { Wrap { ArchiveScreen(archived, {}, {}, {}) } }
+    @Test fun detailArchived() = paparazzi.snapshot { Wrap { DetailScreen(archived[0], profiles, onSetProfile = {}, onBack = {}, onEdit = {}, onDelete = {}, onAddUsage = { _, _ -> }, onDeleteUsage = {}) } }
+    @Test fun listUpdate() = paparazzi.snapshot {
+        Wrap { ListScreen(sample.take(3), {}, {}, { _, _, _ -> }, update = UpdateInfo("1.5", "x", "y")) }
+    }
+    @Test fun settingsUpdate() = paparazzi.snapshot {
+        Wrap { SettingsScreen(mine, {}, {}, {}, profiles, appVersion = "1.4", updateCheck = UpdateCheckState.Result("Du hast die neueste Version (1.4).")) }
+    }
     @Test fun usage() = paparazzi.snapshot { Wrap { UsageDialog(sample[0], {}, { _, _ -> }) } }
 
     @Test fun math() {

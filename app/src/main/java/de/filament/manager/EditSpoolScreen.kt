@@ -28,20 +28,23 @@ fun EditSpoolScreen(
     settings: AppSettings,
     onCancel: () -> Unit,
     onSave: (Spool, Double?) -> Unit,
+    /** Vorlage für eine neue Rolle (z. B. "Nachkaufen"); wird nur verwendet, wenn spool == null */
+    template: Spool? = null,
 ) {
     val isNew = spool == null
-    var brand by rememberSaveable { mutableStateOf(spool?.brand ?: "") }
-    var line by rememberSaveable { mutableStateOf(spool?.line ?: "") }
-    var material by rememberSaveable { mutableStateOf(spool?.material ?: settings.materialList.firstOrNull() ?: "PLA") }
-    var density by rememberSaveable { mutableStateOf(spool?.density) }
-    var colorName by rememberSaveable { mutableStateOf(spool?.colorName ?: "") }
-    var colorArgb by rememberSaveable { mutableLongStateOf(spool?.colorArgb ?: presetColors[0].argb) }
-    var diameter by rememberSaveable { mutableStateOf(fmtInput(spool?.diameter ?: settings.diameterList.first())) }
-    var net by rememberSaveable { mutableStateOf(spool?.netWeight?.let { fmtInput(it) } ?: "1000") }
-    var spoolW by rememberSaveable { mutableStateOf(spool?.spoolWeight?.takeIf { it > 0 }?.let { fmtInput(it) } ?: "") }
-    var price by rememberSaveable { mutableStateOf(spool?.price?.let { fmt(it, 2, grouping = false) } ?: "") }
+    val src = spool ?: template
+    var brand by rememberSaveable { mutableStateOf(src?.brand ?: "") }
+    var line by rememberSaveable { mutableStateOf(src?.line ?: "") }
+    var material by rememberSaveable { mutableStateOf(src?.material ?: settings.materialList.firstOrNull() ?: "PLA") }
+    var density by rememberSaveable { mutableStateOf(src?.density) }
+    var colorName by rememberSaveable { mutableStateOf(src?.colorName ?: "") }
+    var colorArgb by rememberSaveable { mutableLongStateOf(src?.colorArgb ?: presetColors[0].argb) }
+    var diameter by rememberSaveable { mutableStateOf(fmtInput(src?.diameter ?: settings.diameterList.first())) }
+    var net by rememberSaveable { mutableStateOf(src?.netWeight?.let { fmtInput(it) } ?: "1000") }
+    var spoolW by rememberSaveable { mutableStateOf(src?.spoolWeight?.takeIf { it > 0 }?.let { fmtInput(it) } ?: "") }
+    var price by rememberSaveable { mutableStateOf(src?.price?.let { fmt(it, 2, grouping = false) } ?: "") }
     var start by rememberSaveable { mutableStateOf("") }
-    var profile by rememberSaveable { mutableStateOf(spool?.profile) }
+    var profile by rememberSaveable { mutableStateOf(src?.profile) }
     var fromDb by rememberSaveable { mutableStateOf<String?>(null) }
     var picking by rememberSaveable { mutableStateOf(false) }
     var pickingProfile by remember { mutableStateOf(false) }
@@ -82,7 +85,7 @@ fun EditSpoolScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (isNew) "Neue Rolle" else "Rolle bearbeiten") },
+                title = { Text(if (!isNew) "Rolle bearbeiten" else if (template != null) "Rolle nachkaufen" else "Neue Rolle") },
                 navigationIcon = { IconButton(onClick = onCancel) { Icon(Icons.Default.Close, "Abbrechen") } },
                 actions = {
                     TextButton(enabled = valid, onClick = {
