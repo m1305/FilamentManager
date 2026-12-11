@@ -1,0 +1,34 @@
+name: Release-Tags umhängen (einmalig)
+
+# Einmaliger Lauf nach dem Umschreiben der Git-Historie:
+# hängt die Release-Tags auf die neuen Commits um. Wird danach wieder gelöscht.
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/retag.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  retag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Tags umhängen
+        run: |
+          while read tag sha; do
+            git cat-file -e "$sha^{commit}"
+            git push --force origin "$sha:refs/tags/$tag"
+          done <<'MAP'
+          v1.2.1 c22b67d669f9e63d34366ef64ae57426f275bd73
+          v1.3 7c8ca290fdd3711cef932975b6125be6858a7c9a
+          v1.4 9574e67652f6b61d4dbb1f4a83ba875e4e5e9785
+          v1.5 55d41e2bd2fd4babfc6917e0f2132d18fd03b1ab
+          v1.6 35a40bc9d4fe488601c6e833b1cf0117c8a08a11
+          v1.6.1 4b9d3a514d4cbd89b7464b521256fda7fc259520
+          v1.7 3dcd376d5d1032fb5676f9626d1903fc55110933
+          v1.8 351be30ea910cb6d19df75024a90b7f815a3851c
+          MAP
