@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.*
@@ -56,6 +57,7 @@ fun ListScreen(
     onLayoutChange: (ListLayout) -> Unit = {},
     archivedCount: Int = 0,
     onOpenArchive: () -> Unit = {},
+    onOpenBrands: () -> Unit = {},
     update: UpdateInfo? = null,
     onDownloadUpdate: () -> Unit = {},
     onDismissUpdate: () -> Unit = {},
@@ -130,6 +132,11 @@ fun ListScreen(
                                 text = { Text("Einstellungen") },
                                 leadingIcon = { Icon(Icons.Default.Settings, null) },
                                 onClick = { moreMenu = false; onOpenSettings() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Marken & Farben") },
+                                leadingIcon = { Icon(Icons.Default.Palette, null) },
+                                onClick = { moreMenu = false; onOpenBrands() },
                             )
                             DropdownMenuItem(
                                 text = { Text(if (archivedCount > 0) "Archiv ($archivedCount)" else "Archiv") },

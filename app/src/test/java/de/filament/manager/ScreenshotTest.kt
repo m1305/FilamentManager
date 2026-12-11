@@ -114,6 +114,7 @@ class ScreenshotTest {
     )
     @Test fun brands() = paparazzi.snapshot { Wrap { BrandScreen(brandSample, {}) } }
     @Test fun brandsDark() = paparazzi.snapshot { FilamentTheme(dark = true) { BrandScreen(brandSample, {}) } }
+    @Test fun brandsMaterial() = paparazzi.snapshot { Wrap { BrandScreen(brandSample, {}, by = StatsGroup.MATERIAL) } }
     @Test fun usage() = paparazzi.snapshot { Wrap { UsageDialog(sample[0], {}, { _, _ -> }) } }
 
     @Test fun math() {

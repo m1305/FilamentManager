@@ -80,6 +80,8 @@ fun App(vm: SpoolViewModel = viewModel()) {
     var rebuyFrom by rememberSaveable { mutableStateOf<Long?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showArchive by rememberSaveable { mutableStateOf(false) }
+    var showBrands by rememberSaveable { mutableStateOf(false) }
+    var brandsBy by rememberSaveable { mutableStateOf(StatsGroup.BRAND) }
     var dbDialog by rememberSaveable { mutableStateOf(false) }
     var emptyPrompt by rememberSaveable { mutableStateOf<Long?>(null) }
     var pendingImport by remember { mutableStateOf<Backup?>(null) }
@@ -223,6 +225,16 @@ fun App(vm: SpoolViewModel = viewModel()) {
                 onCheckUpdate = { vm.checkForUpdate(manual = true) },
             )
         }
+        showBrands -> {
+            BackHandler { showBrands = false }
+            BrandScreen(
+                spools = vm.spools.filterNot { it.archived },
+                onBack = { showBrands = false },
+                onOpen = { detailId = it },
+                by = brandsBy,
+                onByChange = { brandsBy = it },
+            )
+        }
         showArchive -> {
             BackHandler { showArchive = false }
             ArchiveScreen(
@@ -244,6 +256,7 @@ fun App(vm: SpoolViewModel = viewModel()) {
             onLayoutChange = { vm.updateSettings(vm.settings.copy(listLayout = it)) },
             archivedCount = vm.spools.count { it.archived },
             onOpenArchive = { showArchive = true },
+            onOpenBrands = { showBrands = true },
             update = vm.update,
             onDownloadUpdate = { vm.update?.let { openUrl(it.apkUrl ?: it.pageUrl) } },
             onDismissUpdate = vm::dismissUpdate,

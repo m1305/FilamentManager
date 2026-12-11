@@ -167,4 +167,22 @@ class DbTest {
         assertEquals(ListLayout.CARDS, AppSettings.fromJson("{}").listLayout)
         assertEquals(ListLayout.TILES, AppSettings.fromJson(AppSettings(listLayout = ListLayout.TILES).toJson()).listLayout)
     }
+
+    @Test fun brandStats() {
+        fun sp(id: Long, brand: String, mat: String, name: String, argb: Long) =
+            Spool(id, brand, mat, name, argb, 1.75, 1000.0, 0.0, null, 0L, emptyList())
+        val list = listOf(
+            sp(1, "A", "PLA", "Schwarz", 0xFF000000), sp(2, "A", "PLA", "Weiß", 0xFFFFFFFF),
+            sp(3, "A", "PLA", "Rot", 0xFFE53935), sp(4, "A", "PLA", "Rot", 0xFFE53935),
+            sp(5, "B", "PETG", "Grau", 0xFF888888),
+        )
+        val st = groupStats(list, StatsGroup.BRAND)
+        assertEquals(listOf("A", "B"), st.map { it.title })
+        // meiste Rollen zuerst, dann hell -> dunkel
+        assertEquals(listOf("Rot", "Weiß", "Schwarz"), st[0].colors.map { it.name })
+        assertEquals(2, st[0].colors[0].rolls)
+        val m = groupStats(list, StatsGroup.MATERIAL)
+        assertEquals(listOf("PLA", "PETG"), m.map { it.title })
+        assertEquals("A", m[0].colors[0].detail)
+    }
 }

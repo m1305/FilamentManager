@@ -2,6 +2,7 @@ package de.filament.manager
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,29 +19,66 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 
-/** Eine Farbe einer Marke: wie viele Rollen und wie viel Filament noch übrig ist. */
-data class BrandColor(val name: String, val argb: Long, val material: String, val rolls: Int, val remaining: Double)
+/** Wonach die Seite "Marken" gruppiert. */
+enum class StatsGroup(val label: String) { BRAND("Marke"), MATERIAL("Material") }
 
-data class BrandStats(val brand: String, val rolls: Int, val remaining: Double, val materials: List<String>, val colors: List<BrandColor>)
+/** Eine Farbe innerhalb einer Gruppe; [detail] ist das Material (bei Marken) bzw. die Marke (bei Materialien). */
+data class StatColor(val name: String, val argb: Long, val detail: String, val spools: List<Spool>) {
+    val rolls get() = spools.size
+}
 
-/** Fasst die Rollen nach Marke zusammen; meiste Rollen zuerst. */
-fun brandStats(spools: List<Spool>): List<BrandStats> =
-    spools.groupBy { it.brand.trim().ifBlank { "Ohne Marke" } }.map { (brand, list) ->
-        val colors = list.groupBy { Triple(it.colorName.trim().lowercase(), it.colorArgb, it.material) }.values.map { c ->
-            BrandColor(c[0].colorName.trim().ifBlank { argbToHex(c[0].colorArgb) }, c[0].colorArgb, c[0].material, c.size, c.sumOf { it.remaining })
-        }.sortedWith(compareByDescending<BrandColor> { it.rolls }.thenBy { it.name.lowercase() })
-        BrandStats(brand, list.size, list.sumOf { it.remaining }, list.map { it.material }.distinct().sorted(), colors)
-    }.sortedWith(compareByDescending<BrandStats> { it.rolls }.thenBy { it.brand.lowercase() })
+data class StatGroup(val title: String, val spools: List<Spool>, val details: List<String>, val colors: List<StatColor>) {
+    val rolls get() = spools.size
+    val remaining get() = spools.sumOf { it.remaining }
+}
+
+/** Wahrgenommene Helligkeit 0 (schwarz) .. 1 (weiß). */
+fun brightness(argb: Long): Double {
+    val r = (argb shr 16) and 0xFF
+    val g = (argb shr 8) and 0xFF
+    val b = argb and 0xFF
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+}
+
+/**
+ * Fasst Rollen nach Marke oder Material zusammen.
+ * Gruppen: meiste Rollen zuerst. Farben: meiste Rollen zuerst, dann von hell nach dunkel.
+ */
+fun groupStats(spools: List<Spool>, by: StatsGroup): List<StatGroup> {
+    fun brandOf(s: Spool) = s.brand.trim().ifBlank { "Ohne Marke" }
+    val key: (Spool) -> String = if (by == StatsGroup.BRAND) ::brandOf else { s -> s.material }
+    val detail: (Spool) -> String = if (by == StatsGroup.BRAND) { s -> s.material } else ::brandOf
+    return spools.groupBy(key).map { (title, list) ->
+        val colors = list.groupBy { Triple(it.colorName.trim().lowercase(), it.colorArgb, detail(it)) }.values.map { c ->
+            StatColor(c[0].colorName.trim().ifBlank { argbToHex(c[0].colorArgb) }, c[0].colorArgb, detail(c[0]), c)
+        }.sortedWith(
+            compareByDescending<StatColor> { it.rolls }
+                .thenByDescending { brightness(it.argb) }
+                .thenBy { it.name.lowercase() }
+        )
+        StatGroup(title, list, list.map(detail).distinct().sorted(), colors)
+    }.sortedWith(compareByDescending<StatGroup> { it.rolls }.thenBy { it.title.lowercase() })
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BrandScreen(spools: List<Spool>, onBack: () -> Unit) {
-    val stats = remember(spools) { brandStats(spools) }
+fun BrandScreen(
+    spools: List<Spool>,
+    onBack: () -> Unit,
+    onOpen: (Long) -> Unit = {},
+    by: StatsGroup = StatsGroup.BRAND,
+    onByChange: (StatsGroup) -> Unit = {},
+) {
+    var pick by remember { mutableStateOf<StatColor?>(null) }
+    val stats = remember(spools, by) { groupStats(spools, by) }
+    val colorCount = remember(spools) { spools.map { it.colorName.trim().lowercase() to it.colorArgb }.distinct().size }
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Marken") },
+                title = { Text("Marken & Farben") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") } },
             )
         },
@@ -53,13 +91,40 @@ fun BrandScreen(spools: List<Spool>, onBack: () -> Unit) {
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
                     Row(Modifier.fillMaxWidth().padding(16.dp)) {
-                        BigStat("${stats.size}", "Marken", Modifier.weight(1f))
+                        BigStat("${spools.map { it.brand.trim() }.distinct().size}", "Marken", Modifier.weight(1f))
                         BigStat("${spools.size}", "Rollen", Modifier.weight(1f))
-                        BigStat("${stats.sumOf { it.colors.size }}", "Farben", Modifier.weight(1f))
+                        BigStat("$colorCount", "Farben", Modifier.weight(1f))
                     }
                 }
             }
-            items(stats, key = { it.brand }) { BrandCard(it) }
+            item {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    StatsGroup.entries.forEachIndexed { i, g ->
+                        SegmentedButton(
+                            selected = by == g,
+                            onClick = { onByChange(g) },
+                            shape = SegmentedButtonDefaults.itemShape(i, StatsGroup.entries.size),
+                            label = { Text("Nach ${g.label}") },
+                        )
+                    }
+                }
+            }
+            if (stats.isEmpty()) item {
+                Text("Noch keine Rollen.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            items(stats, key = { "${by.name}:${it.title}" }) { g ->
+                GroupStatCard(g, by, onColor = { c -> if (c.rolls == 1) onOpen(c.spools[0].id) else pick = c })
+            }
+        }
+    }
+
+    // Mehrere Rollen derselben Farbe: Auswahl, welche geöffnet werden soll
+    pick?.let { c ->
+        Dialog(onDismissRequest = { pick = null }) {
+            GroupCard(
+                c.spools.sortedBy { it.fraction }, expanded = true, onToggle = { pick = null },
+                onOpen = { pick = null; onOpen(it) }, onQuickUse = { pick = null; onOpen(it.id) },
+            )
         }
     }
 }
@@ -74,40 +139,43 @@ private fun BigStat(value: String, label: String, modifier: Modifier) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun BrandCard(b: BrandStats) {
+private fun GroupStatCard(g: StatGroup, by: StatsGroup, onColor: (StatColor) -> Unit) {
+    val details = if (by == StatsGroup.BRAND) g.details.joinToString(", ")
+    else "${g.details.size} ${if (g.details.size == 1) "Marke" else "Marken"}"
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(b.brand, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                    Text(g.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(
-                        "${b.colors.size} ${if (b.colors.size == 1) "Farbe" else "Farben"} · ${b.materials.joinToString(", ")} · ${fmtGrams(b.remaining)} übrig",
+                        "${g.colors.size} ${if (g.colors.size == 1) "Farbe" else "Farben"} · $details · ${fmtGrams(g.remaining)} übrig",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("${b.rolls}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                    Text("${g.rolls}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary)
-                    Text(if (b.rolls == 1) "Rolle" else "Rollen", style = MaterialTheme.typography.labelSmall)
+                    Text(if (g.rolls == 1) "Rolle" else "Rollen", style = MaterialTheme.typography.labelSmall)
                 }
             }
-            // Farbleiste: jede Farbe so breit wie ihr Anteil an den Rollen der Marke
+            // Farbleiste: jede Farbe so breit wie ihr Anteil an den Rollen
             Row(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp))
                 .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(7.dp))) {
-                b.colors.forEach { c -> Box(Modifier.weight(c.rolls.toFloat()).fillMaxHeight().background(Color(c.argb))) }
+                g.colors.forEach { c -> Box(Modifier.weight(c.rolls.toFloat()).fillMaxHeight().background(Color(c.argb))) }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                b.colors.forEach { c -> ColorCountChip(c) }
+                g.colors.forEach { c -> ColorCountChip(c) { onColor(c) } }
             }
         }
     }
 }
 
 @Composable
-private fun ColorCountChip(c: BrandColor) {
+private fun ColorCountChip(c: StatColor, onClick: () -> Unit) {
     Row(
         Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick)
             .padding(start = 4.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -116,7 +184,8 @@ private fun ColorCountChip(c: BrandColor) {
         Spacer(Modifier.width(6.dp))
         Text(c.name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.widthIn(max = 140.dp))
-        Text(" ${c.material}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(" ${c.detail}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 90.dp))
         if (c.rolls > 1) Text("  ×${c.rolls}", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary)
     }
