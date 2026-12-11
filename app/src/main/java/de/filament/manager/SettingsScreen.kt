@@ -25,6 +25,7 @@ fun SettingsScreen(
     appVersion: String = "",
     updateCheck: UpdateCheckState = UpdateCheckState.Idle,
     onCheckUpdate: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
 ) {
     // null = kein Dialog, -1 = neue Farbe, >=0 = bearbeiten
     var colorDialog by remember { mutableStateOf<Int?>(null) }
@@ -172,6 +173,10 @@ fun SettingsScreen(
                         UpdateCheckState.Idle -> {}
                     }
                 }
+            }
+
+            SettingsCard("Über die App", "Lizenz, Quellcode, Datenschutz und verwendete Daten") {
+                TextButton(onClick = onOpenAbout) { Text("Über die App anzeigen") }
             }
 
             if (profiles != null) SettingsCard("Drucker", null) {

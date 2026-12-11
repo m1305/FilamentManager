@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.*
@@ -58,6 +59,7 @@ fun ListScreen(
     archivedCount: Int = 0,
     onOpenArchive: () -> Unit = {},
     onOpenBrands: () -> Unit = {},
+    onOpenAbout: () -> Unit = {},
     update: UpdateInfo? = null,
     onDownloadUpdate: () -> Unit = {},
     onDismissUpdate: () -> Unit = {},
@@ -147,6 +149,11 @@ fun ListScreen(
                                 text = { Text("Filament-Datenbank") },
                                 leadingIcon = { Icon(Icons.Default.Storage, null) },
                                 onClick = { moreMenu = false; onOpenDb() },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Über die App") },
+                                leadingIcon = { Icon(Icons.Default.Info, null) },
+                                onClick = { moreMenu = false; onOpenAbout() },
                             )
                         }
                     }

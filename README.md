@@ -34,11 +34,12 @@ Bei gleicher `versionName` wird die APK im bestehenden Release ersetzt – für 
 Benötigte Repository-Secrets: `KEYSTORE_BASE64` (`base64 -w0 filament-release.jks`),
 `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
 
-## Funktionen (Stand 1.7)
+## Funktionen (Stand 1.8)
 - Rollen mit Verbrauch in Gramm, Metern oder per Waage; berechnete Restmenge und Restlänge
 - Filament-Datenbank (Hersteller/Farbe auswählen) und Druckeinstellungen für den Bambu Lab A1
 - Gleiche Rollen werden in der Übersicht zusammengefasst (aufklappbar, jede Rolle einzeln sichtbar)
 - Übersicht als große Karten oder kompakte Kacheln (Symbol oben in der Übersicht oder Einstellungen → Übersicht)
+- Seite „Über die App“ (Menü ⋮ oder Einstellungen): Lizenz, Quellcode, Datenschutz, Fremdlizenzen
 - Seite „Marken & Farben“ (Menü ⋮): Rollen und Farben je Marke oder je Material, Farbe antippen öffnet die Rolle
 - Archiv für leere Rollen inkl. „Nachkaufen“
 - Eigene Farben: Farbwähler mit Farbcode, „Meine Farben“ (gespeichert, auch in Einstellungen verwaltbar) und „Zuletzt verwendet“
@@ -50,3 +51,18 @@ Benötigte Repository-Secrets: `KEYSTORE_BASE64` (`base64 -w0 filament-release.j
 - **AMS lite / Drucker-Anbindung:** Belegung der AMS-Slots anzeigen und Verbrauch eines Drucks automatisch
   abbuchen – direkt über den Drucker (LAN/MQTT, abhängig von der A1-Firmware) oder über die
   Bambu-Lab-Integration in Home Assistant. Vor der Umsetzung den aktuellen Stand prüfen.
+
+## Lizenz
+Copyright © 2026 m1305
+
+Dieses Programm ist freie Software unter der **GNU Affero General Public License 3.0** (siehe `LICENSE`).
+Die AGPL-3.0 ist nötig, weil die App Druckprofile aus Bambu Studio und OrcaSlicer (beide AGPL-3.0) mitliefert.
+
+Mitgelieferte Fremdbestandteile (Lizenztexte auch in der App unter „Über die App“ und in `app/src/main/assets/licenses/`):
+- SpoolmanDB – MIT, Copyright (c) 2024 Donkie – https://github.com/Donkie/SpoolmanDB
+- Bambu Studio – AGPL-3.0 – https://github.com/bambulab/BambuStudio
+- OrcaSlicer Filament Library – AGPL-3.0 – https://github.com/SoftFever/OrcaSlicer
+- Android Jetpack (AndroidX, Compose, Material) – Apache-2.0
+
+Diese App ist ein privates Projekt ohne Verbindung zu Bambu Lab oder den genannten Herstellern.
+Markennamen gehören ihren Inhabern. Alle Angaben ohne Gewähr.

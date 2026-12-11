@@ -81,6 +81,7 @@ fun App(vm: SpoolViewModel = viewModel()) {
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showArchive by rememberSaveable { mutableStateOf(false) }
     var showBrands by rememberSaveable { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
     var brandsBy by rememberSaveable { mutableStateOf(StatsGroup.BRAND) }
     var dbDialog by rememberSaveable { mutableStateOf(false) }
     var emptyPrompt by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -210,6 +211,10 @@ fun App(vm: SpoolViewModel = viewModel()) {
                 onDeleteUsage = { vm.deleteUsage(detailId!!, it) },
             )
         }
+        showAbout -> {
+            BackHandler { showAbout = false }
+            AboutScreen(appVersion = vm.appVersion, onBack = { showAbout = false }, onOpenUrl = { openUrl(it) })
+        }
         showSettings -> {
             BackHandler { showSettings = false }
             SettingsScreen(
@@ -223,6 +228,7 @@ fun App(vm: SpoolViewModel = viewModel()) {
                 appVersion = vm.appVersion,
                 updateCheck = vm.updateCheck,
                 onCheckUpdate = { vm.checkForUpdate(manual = true) },
+                onOpenAbout = { showAbout = true },
             )
         }
         showBrands -> {
@@ -257,6 +263,7 @@ fun App(vm: SpoolViewModel = viewModel()) {
             archivedCount = vm.spools.count { it.archived },
             onOpenArchive = { showArchive = true },
             onOpenBrands = { showBrands = true },
+            onOpenAbout = { showAbout = true },
             update = vm.update,
             onDownloadUpdate = { vm.update?.let { openUrl(it.apkUrl ?: it.pageUrl) } },
             onDismissUpdate = vm::dismissUpdate,
