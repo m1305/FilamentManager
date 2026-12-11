@@ -100,6 +100,10 @@ class ScreenshotTest {
     @Test fun colorPicker() = paparazzi.snapshot {
         Wrap { ColorPickerDialog("Eigene Farbe", 0xFF1A2B6D, "Galaxy Blue", true, {}, { _, _, _ -> }) }
     }
+    @Test fun listTiles() = paparazzi.snapshot { Wrap { ListScreen(sample, {}, {}, { _, _, _ -> }, layout = ListLayout.TILES) } }
+    @Test fun listTilesDark() = paparazzi.snapshot {
+        FilamentTheme(dark = true) { ListScreen(sample, {}, {}, { _, _, _ -> }, layout = ListLayout.TILES, groupSame = false) }
+    }
     @Test fun usage() = paparazzi.snapshot { Wrap { UsageDialog(sample[0], {}, { _, _ -> }) } }
 
     @Test fun math() {

@@ -4,7 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.window.Dialog
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -44,6 +50,7 @@ fun ListScreen(
     onOpenSettings: () -> Unit = {},
     onOpenDb: () -> Unit = {},
     groupSame: Boolean = true,
+    layout: ListLayout = ListLayout.CARDS,
     archivedCount: Int = 0,
     onOpenArchive: () -> Unit = {},
     update: UpdateInfo? = null,
@@ -58,6 +65,7 @@ fun ListScreen(
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
     var usageFor by remember { mutableStateOf<Spool?>(null) }
+    var groupDialog by remember { mutableStateOf<String?>(null) }
 
     val materials = spools.map { it.material }.distinct().sorted()
     val filtered = spools
@@ -136,14 +144,18 @@ fun ListScreen(
             EmptyState(Modifier.padding(pad), archivedCount, onOpenArchive)
             return@Scaffold
         }
-        LazyColumn(
+        val tiles = layout == ListLayout.TILES
+        LazyVerticalGrid(
+            columns = if (tiles) GridCells.Adaptive(104.dp) else GridCells.Fixed(1),
             modifier = Modifier.padding(pad).fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (update != null) item { UpdateBanner(update, onDownloadUpdate, onDismissUpdate) }
-            item { SummaryCard(spools) }
-            if (materials.size > 1) item {
+            val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+            if (update != null) item(span = full) { UpdateBanner(update, onDownloadUpdate, onDismissUpdate) }
+            item(span = full) { SummaryCard(spools) }
+            if (materials.size > 1) item(span = full) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("Alle") }) }
                     items(materials) { m ->
@@ -152,7 +164,9 @@ fun ListScreen(
                 }
             }
             items(shown, key = { g -> if (g.size == 1) "s${g[0].id}" else "g${g[0].groupKey}" }) { g ->
-                if (g.size == 1) {
+                if (tiles) {
+                    SpoolTile(g, onClick = { if (g.size == 1) onOpen(g[0].id) else groupDialog = g[0].groupKey })
+                } else if (g.size == 1) {
                     SpoolCard(g[0], onClick = { onOpen(g[0].id) }, onQuickUse = { usageFor = g[0] })
                 } else {
                     val key = g[0].groupKey
@@ -165,9 +179,21 @@ fun ListScreen(
                     )
                 }
             }
-            if (shown.isEmpty()) item {
+            if (shown.isEmpty()) item(span = full) {
                 Text("Keine passenden Rollen.", Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+    }
+
+    // Kachel-Ansicht: zusammengefasste Rollen in einem Fenster aufklappen
+    groupDialog?.let { key ->
+        val g = shown.firstOrNull { it.size > 1 && it[0].groupKey == key }
+        if (g == null) groupDialog = null else Dialog(onDismissRequest = { groupDialog = null }) {
+            GroupCard(
+                g, expanded = true, onToggle = { groupDialog = null },
+                onOpen = { groupDialog = null; onOpen(it) },
+                onQuickUse = { groupDialog = null; usageFor = it },
+            )
         }
     }
 
@@ -269,6 +295,56 @@ private fun SpoolCard(s: Spool, onClick: () -> Unit, onQuickUse: () -> Unit) {
             IconButton(onClick = onQuickUse) {
                 Icon(Icons.Default.RemoveCircleOutline, "Verbrauch eintragen", tint = MaterialTheme.colorScheme.primary)
             }
+        }
+    }
+}
+
+/** Kleine Kachel: Farbfläche mit Material, Füllstand, Farbname und Restmenge. */
+@Composable
+internal fun SpoolTile(g: List<Spool>, onClick: () -> Unit) {
+    val s = g[0]
+    val frac = groupFraction(g)
+    val color = Color(s.colorArgb)
+    val onColor = if (color.luminance() > 0.5f) Color.Black else Color.White
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+        Box(Modifier.fillMaxWidth().height(64.dp).background(color)) {
+            Text(
+                s.material, color = onColor,
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
+            )
+            if (g.size > 1) Text(
+                "${g.size}×", color = onColor,
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                    .clip(RoundedCornerShape(8.dp)).background(onColor.copy(alpha = 0.18f))
+                    .padding(horizontal = 6.dp, vertical = 1.dp),
+            )
+        }
+        LinearProgressIndicator(
+            progress = { frac },
+            color = levelColor(frac),
+            trackColor = MaterialTheme.colorScheme.outlineVariant,
+            modifier = Modifier.fillMaxWidth().height(5.dp),
+            drawStopIndicator = {},
+            gapSize = 0.dp,
+        )
+        Column(Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+            Text(
+                s.colorName.ifBlank { s.brand.ifBlank { s.material } },
+                style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                s.brand.ifBlank { "–" },
+                style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                fmtGrams(g.sumOf { it.remaining }),
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                color = if (frac < LOW_THRESHOLD) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+            )
         }
     }
 }

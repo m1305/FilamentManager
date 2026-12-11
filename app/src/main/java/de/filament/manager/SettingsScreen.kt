@@ -71,7 +71,17 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsCard("Übersicht", null) {
+            SettingsCard("Übersicht", "„Kacheln“ zeigt jede Rolle klein mit Farbe, Material und Restmenge – so passen viel mehr auf den Bildschirm.") {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ListLayout.entries.forEachIndexed { i, l ->
+                        SegmentedButton(
+                            selected = settings.listLayout == l,
+                            onClick = { onChange(settings.copy(listLayout = l)) },
+                            shape = SegmentedButtonDefaults.itemShape(i, ListLayout.entries.size),
+                            label = { Text(l.label) },
+                        )
+                    }
+                }
                 SwitchRow(
                     title = "Gleiche Rollen zusammenfassen",
                     subtitle = "Rollen mit gleichem Hersteller, Linie, Farbe und Material als eine Karte. Antippen zeigt jede einzelne Rolle.",

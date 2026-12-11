@@ -9,6 +9,9 @@ const val OTHER_MATERIAL = "Andere"
 
 enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Hell"), DARK("Dunkel") }
 
+/** Darstellung der Übersicht: große Karten (bisher) oder kleine Kacheln */
+enum class ListLayout(val label: String) { CARDS("Karten"), TILES("Kacheln") }
+
 data class AppSettings(
     /** Materialien, die beim Anlegen angeboten werden (Reihenfolge wie Materials.densities) */
     val materials: Set<String> = Materials.densities.keys.toSet(),
@@ -23,6 +26,8 @@ data class AppSettings(
     val checkUpdates: Boolean = true,
     /** Selbst angelegte Farben ("Meine Farben") */
     val customColors: List<PresetColor> = emptyList(),
+    /** Darstellung der Rollen in der Übersicht */
+    val listLayout: ListLayout = ListLayout.CARDS,
 ) {
     val materialList: List<String> get() = Materials.densities.keys.filter { it in materials }
     val diameterList: List<Double> get() = ALL_DIAMETERS.filter { it in diameters }
@@ -48,6 +53,7 @@ data class AppSettings(
         .put("theme", theme.name)
         .put("groupSame", groupSame)
         .put("checkUpdates", checkUpdates)
+        .put("listLayout", listLayout.name)
         .put("customColors", JSONArray(customColors.map { JSONObject().put("name", it.name).put("argb", it.argb) }))
         .toString()
 
@@ -68,6 +74,7 @@ data class AppSettings(
                         (0 until a.length()).map { a.getJSONObject(it) }
                             .map { PresetColor(it.optString("name"), it.getLong("argb")) }
                     } ?: emptyList(),
+                    listLayout = runCatching { ListLayout.valueOf(o.optString("listLayout")) }.getOrDefault(ListLayout.CARDS),
                     theme = runCatching { ThemeMode.valueOf(o.optString("theme")) }.getOrDefault(ThemeMode.SYSTEM),
                 )
             }.getOrDefault(AppSettings())

@@ -164,5 +164,7 @@ class DbTest {
         val back = AppSettings.fromJson(s.toJson())
         assertEquals(s.customColors, back.customColors)
         assertEquals(emptyList<PresetColor>(), AppSettings.fromJson("{}").customColors)
+        assertEquals(ListLayout.CARDS, AppSettings.fromJson("{}").listLayout)
+        assertEquals(ListLayout.TILES, AppSettings.fromJson(AppSettings(listLayout = ListLayout.TILES).toJson()).listLayout)
     }
 }
