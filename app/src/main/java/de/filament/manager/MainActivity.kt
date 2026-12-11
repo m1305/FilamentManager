@@ -241,6 +241,7 @@ fun App(vm: SpoolViewModel = viewModel()) {
             onOpenDb = { dbDialog = true },
             groupSame = vm.settings.groupSame,
             layout = vm.settings.listLayout,
+            onLayoutChange = { vm.updateSettings(vm.settings.copy(listLayout = it)) },
             archivedCount = vm.spools.count { it.archived },
             onOpenArchive = { showArchive = true },
             update = vm.update,

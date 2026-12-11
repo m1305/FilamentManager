@@ -71,7 +71,7 @@ fun SettingsScreen(
                 }
             }
 
-            SettingsCard("Übersicht", "„Kacheln“ zeigt jede Rolle klein mit Farbe, Material und Restmenge – so passen viel mehr auf den Bildschirm.") {
+            SettingsCard("Übersicht", "„Kacheln“ zeigt jede Rolle klein mit Farbe, Material und Restmenge – so passen viel mehr auf den Bildschirm. Umschalten geht auch direkt oben in der Übersicht.") {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     ListLayout.entries.forEachIndexed { i, l ->
                         SegmentedButton(

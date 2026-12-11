@@ -27,6 +27,8 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,6 +53,7 @@ fun ListScreen(
     onOpenDb: () -> Unit = {},
     groupSame: Boolean = true,
     layout: ListLayout = ListLayout.CARDS,
+    onLayoutChange: (ListLayout) -> Unit = {},
     archivedCount: Int = 0,
     onOpenArchive: () -> Unit = {},
     update: UpdateInfo? = null,
@@ -99,6 +102,13 @@ fun ListScreen(
                     } else Text("Meine Filamente", fontWeight = FontWeight.SemiBold)
                 },
                 actions = {
+                    // Umschalten zwischen großen Karten und kleinen Kacheln
+                    IconButton(onClick = {
+                        onLayoutChange(if (layout == ListLayout.TILES) ListLayout.CARDS else ListLayout.TILES)
+                    }) {
+                        if (layout == ListLayout.TILES) Icon(Icons.Default.ViewAgenda, "Als Karten anzeigen")
+                        else Icon(Icons.Default.GridView, "Als Kacheln anzeigen")
+                    }
                     IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                         Icon(if (searching) Icons.Default.Close else Icons.Default.Search, "Suchen")
                     }
