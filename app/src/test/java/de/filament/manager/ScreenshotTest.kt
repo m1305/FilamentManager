@@ -104,6 +104,16 @@ class ScreenshotTest {
     @Test fun listTilesDark() = paparazzi.snapshot {
         FilamentTheme(dark = true) { ListScreen(sample, {}, {}, { _, _, _ -> }, layout = ListLayout.TILES, groupSame = false) }
     }
+    private val brandSample = sample + listOf(
+        Spool(20, "Bambu Lab", "PLA", "Jade White", 0xFFF2F2EA, 1.75, 1000.0, 250.0, null, now, line = "Basic"),
+        Spool(21, "Bambu Lab", "PETG", "Rot", 0xFFC62828, 1.75, 1000.0, 250.0, null, now, line = "HF"),
+        Spool(22, "Bambu Lab", "PLA", "Bambu Green", 0xFF00AE42, 1.75, 1000.0, 250.0, null, now, line = "Basic"),
+        Spool(23, "Polymaker", "PLA", "Weiß", 0xFFF5F5F5, 1.75, 1000.0, 0.0, null, now, line = "PolyTerra"),
+        Spool(24, "Polymaker", "PLA", "Lavendel", 0xFFB39DDB, 1.75, 1000.0, 0.0, null, now, line = "PolyTerra"),
+        Spool(25, "eSun", "PETG", "Schwarz", 0xFF212121, 1.75, 1000.0, 0.0, null, now),
+    )
+    @Test fun brands() = paparazzi.snapshot { Wrap { BrandScreen(brandSample, {}) } }
+    @Test fun brandsDark() = paparazzi.snapshot { FilamentTheme(dark = true) { BrandScreen(brandSample, {}) } }
     @Test fun usage() = paparazzi.snapshot { Wrap { UsageDialog(sample[0], {}, { _, _ -> }) } }
 
     @Test fun math() {
