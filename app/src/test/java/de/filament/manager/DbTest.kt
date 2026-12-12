@@ -185,4 +185,18 @@ class DbTest {
         assertEquals(listOf("PLA", "PETG"), m.map { it.title })
         assertEquals("A", m[0].colors[0].detail)
     }
+
+    @Test fun correction() {
+        val s = Spool(1, "A", "PLA", "Rot", 0xFFFF0000, 1.75, 1000.0, 0.0, null, 0L,
+            listOf(Usage(1, 300.0, "", 0L)))
+        // 700 g berechnet, tatsächlich 800 g -> 100 g gutschreiben
+        val up = correctionGrams(s, 800.0)
+        assertEquals(-100.0, up, 0.001)
+        assertEquals(800.0, s.copy(usages = s.usages + Usage(2, up, "Korrektur", 0L)).remaining, 0.001)
+        // tatsächlich nur 500 g -> 200 g zusätzlich verbraucht
+        assertEquals(200.0, correctionGrams(s, 500.0), 0.001)
+        // auch wenn mehr verbraucht als vorhanden eingetragen war
+        val over = s.copy(usages = listOf(Usage(1, 1200.0, "", 0L)))
+        assertEquals(300.0, over.copy(usages = over.usages + Usage(2, correctionGrams(over, 300.0), "", 0L)).remaining, 0.001)
+    }
 }

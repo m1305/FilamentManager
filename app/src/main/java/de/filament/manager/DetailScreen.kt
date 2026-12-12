@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -46,6 +47,7 @@ fun DetailScreen(
     var usageToDelete by remember { mutableStateOf<Usage?>(null) }
     var pickingProfile by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var correcting by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -57,6 +59,11 @@ fun DetailScreen(
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "Mehr") }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(
+                                text = { Text("Restmenge korrigieren") },
+                                leadingIcon = { Icon(Icons.Default.Tune, null) },
+                                onClick = { menu = false; correcting = true },
+                            )
                             DropdownMenuItem(
                                 text = { Text(if (spool.archived) "Aus dem Archiv holen" else "Ins Archiv verschieben") },
                                 leadingIcon = { Icon(if (spool.archived) Icons.Default.Unarchive else Icons.Default.Archive, null) },
@@ -194,6 +201,10 @@ fun DetailScreen(
         })
     }
 
+    if (correcting) CorrectRemainingDialog(spool, onDismiss = { correcting = false }, onConfirm = { g ->
+        onAddUsage(g, "Korrektur"); correcting = false
+    })
+
     if (showUsage) UsageDialog(spool, onDismiss = { showUsage = false }, onConfirm = { g, n -> onAddUsage(g, n); showUsage = false })
 
     if (confirmDelete) AlertDialog(
@@ -208,7 +219,12 @@ fun DetailScreen(
         AlertDialog(
             onDismissRequest = { usageToDelete = null },
             title = { Text("Eintrag löschen?") },
-            text = { Text("${fmtGrams(kotlin.math.abs(u.grams))} werden der Restmenge wieder gutgeschrieben.") },
+            text = {
+                Text(
+                    if (u.grams < 0) "${fmtGrams(-u.grams)} werden von der Restmenge wieder abgezogen."
+                    else "${fmtGrams(u.grams)} werden der Restmenge wieder gutgeschrieben."
+                )
+            },
             confirmButton = { TextButton(onClick = { onDeleteUsage(u.id); usageToDelete = null }) { Text("Löschen") } },
             dismissButton = { TextButton(onClick = { usageToDelete = null }) { Text("Abbrechen") } },
         )
@@ -285,4 +301,48 @@ private fun plateText(t: Int?): String? = when {
     t == null -> null
     t <= 0 -> "nicht empfohlen"
     else -> "$t °C"
+}
+
+/** Verbrauchsmenge, die die Restmenge genau auf [newRemaining] setzt (negativ = Filament wird gutgeschrieben). */
+fun correctionGrams(spool: Spool, newRemaining: Double): Double = (spool.netWeight - newRemaining) - spool.used
+
+/** Restmenge direkt eingeben; die Differenz wird als Eintrag "Korrektur" gespeichert. */
+@Composable
+internal fun CorrectRemainingDialog(spool: Spool, onDismiss: () -> Unit, onConfirm: (Double) -> Unit) {
+    var input by remember { mutableStateOf("") }
+    val value = parseNum(input)
+    val valid = value != null && value >= 0 && value <= spool.netWeight
+    val diff = if (valid) correctionGrams(spool, value!!) else null
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Restmenge korrigieren") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Bisher berechnet: ${fmtGrams(spool.remaining)} von ${fmtGrams(spool.netWeight)}")
+                OutlinedTextField(
+                    value = input, onValueChange = { input = it },
+                    label = { Text("Tatsächlich noch übrig (g)") },
+                    singleLine = true,
+                    isError = input.isNotBlank() && !valid,
+                    supportingText = { if (input.isNotBlank() && !valid) Text("Zwischen 0 und ${fmtGrams(spool.netWeight)}") },
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                        keyboardType = androidx.compose.ui.text.input.KeyboardType.Decimal,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (diff != null && kotlin.math.abs(diff) >= 0.05) Text(
+                    if (diff < 0) "Es werden ${fmtGrams(-diff)} gutgeschrieben." else "Es werden ${fmtGrams(diff)} als verbraucht eingetragen.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    "Die Änderung erscheint im Verlauf als „Korrektur“ und lässt sich dort wieder löschen.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { diff?.let(onConfirm) }, enabled = diff != null && kotlin.math.abs(diff) >= 0.05) { Text("Übernehmen") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
 }
