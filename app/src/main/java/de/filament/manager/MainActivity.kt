@@ -260,6 +260,8 @@ fun App(vm: SpoolViewModel = viewModel()) {
             groupSame = vm.settings.groupSame,
             layout = vm.settings.listLayout,
             onLayoutChange = { vm.updateSettings(vm.settings.copy(listLayout = it)) },
+            grouping = vm.settings.listGrouping,
+            onGroupingChange = { vm.updateSettings(vm.settings.copy(listGrouping = it)) },
             archivedCount = vm.spools.count { it.archived },
             onOpenArchive = { showArchive = true },
             onOpenBrands = { showBrands = true },

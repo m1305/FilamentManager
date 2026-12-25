@@ -34,12 +34,13 @@ Bei gleicher `versionName` wird die APK im bestehenden Release ersetzt – für 
 Benötigte Repository-Secrets: `KEYSTORE_BASE64` (`base64 -w0 filament-release.jks`),
 `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
 
-## Funktionen (Stand 1.9)
+## Funktionen (Stand 2.0)
 - Rollen mit Verbrauch in Gramm, Metern oder per Waage; berechnete Restmenge und Restlänge
 - Restmenge korrigieren (Detailseite → ⋮): Differenz wird als „Korrektur“ im Verlauf eingetragen
 - Filament-Datenbank (Hersteller/Farbe auswählen) und Druckeinstellungen für den Bambu Lab A1
 - Gleiche Rollen werden in der Übersicht zusammengefasst (aufklappbar, jede Rolle einzeln sichtbar)
 - Übersicht als große Karten oder kompakte Kacheln (Symbol oben in der Übersicht oder Einstellungen → Übersicht)
+- Übersicht mit Marken-Leiste (antippen filtert) und Gliederung „Alle / Nach Marke / Nach Material“; Spulen immer ganz in Filamentfarbe
 - Seite „Über die App“ (Menü ⋮ oder Einstellungen): Lizenz, Quellcode, Datenschutz, Fremdlizenzen
 - Seite „Marken & Farben“ (Menü ⋮): Rollen und Farben je Marke oder je Material, Farbe antippen öffnet die Rolle
 - Archiv für leere Rollen inkl. „Nachkaufen“

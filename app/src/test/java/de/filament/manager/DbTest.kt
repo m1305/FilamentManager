@@ -165,6 +165,8 @@ class DbTest {
         assertEquals(s.customColors, back.customColors)
         assertEquals(emptyList<PresetColor>(), AppSettings.fromJson("{}").customColors)
         assertEquals(ListLayout.CARDS, AppSettings.fromJson("{}").listLayout)
+        assertEquals(ListGrouping.NONE, AppSettings.fromJson("{}").listGrouping)
+        assertEquals(ListGrouping.MATERIAL, AppSettings.fromJson(AppSettings(listGrouping = ListGrouping.MATERIAL).toJson()).listGrouping)
         assertEquals(ListLayout.TILES, AppSettings.fromJson(AppSettings(listLayout = ListLayout.TILES).toJson()).listLayout)
     }
 

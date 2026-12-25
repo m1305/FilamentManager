@@ -34,6 +34,12 @@ data class StatGroup(val title: String, val spools: List<Spool>, val details: Li
     val remaining get() = spools.sumOf { it.remaining }
 }
 
+/** Marke für Gruppierung und Filter; leere Marke wird zu "Ohne Marke". */
+val Spool.brandLabel: String get() = brand.trim().ifBlank { "Ohne Marke" }
+
+fun rollsText(n: Int) = if (n == 1) "1 Rolle" else "$n Rollen"
+fun colorsText(n: Int) = if (n == 1) "1 Farbe" else "$n Farben"
+
 /** Wahrgenommene Helligkeit 0 (schwarz) .. 1 (weiß). */
 fun brightness(argb: Long): Double {
     val r = (argb shr 16) and 0xFF
@@ -47,9 +53,8 @@ fun brightness(argb: Long): Double {
  * Gruppen: meiste Rollen zuerst. Farben: meiste Rollen zuerst, dann von hell nach dunkel.
  */
 fun groupStats(spools: List<Spool>, by: StatsGroup): List<StatGroup> {
-    fun brandOf(s: Spool) = s.brand.trim().ifBlank { "Ohne Marke" }
-    val key: (Spool) -> String = if (by == StatsGroup.BRAND) ::brandOf else { s -> s.material }
-    val detail: (Spool) -> String = if (by == StatsGroup.BRAND) { s -> s.material } else ::brandOf
+    val key: (Spool) -> String = if (by == StatsGroup.BRAND) { s -> s.brandLabel } else { s -> s.material }
+    val detail: (Spool) -> String = if (by == StatsGroup.BRAND) { s -> s.material } else { s -> s.brandLabel }
     return spools.groupBy(key).map { (title, list) ->
         val colors = list.groupBy { Triple(it.colorName.trim().lowercase(), it.colorArgb, detail(it)) }.values.map { c ->
             StatColor(c[0].colorName.trim().ifBlank { argbToHex(c[0].colorArgb) }, c[0].colorArgb, detail(c[0]), c)
@@ -70,7 +75,6 @@ fun BrandScreen(
     onOpen: (Long) -> Unit = {},
     by: StatsGroup = StatsGroup.BRAND,
     onByChange: (StatsGroup) -> Unit = {},
-    showBack: Boolean = true,
 ) {
     var pick by remember { mutableStateOf<StatColor?>(null) }
     val stats = remember(spools, by) { groupStats(spools, by) }
@@ -80,9 +84,7 @@ fun BrandScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Marken & Farben") },
-                navigationIcon = {
-                    if (showBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
-                },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") } },
             )
         },
     ) { pad ->

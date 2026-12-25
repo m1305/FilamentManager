@@ -114,6 +114,15 @@ class ScreenshotTest {
     )
     @Test fun brands() = paparazzi.snapshot { Wrap { BrandScreen(brandSample, {}) } }
     @Test fun brandsDark() = paparazzi.snapshot { FilamentTheme(dark = true) { BrandScreen(brandSample, {}) } }
+    @Test fun listByBrand() = paparazzi.snapshot {
+        Wrap { ListScreen(brandSample, {}, {}, { _, _, _ -> }, layout = ListLayout.TILES, grouping = ListGrouping.BRAND) }
+    }
+    @Test fun listByMaterialCards() = paparazzi.snapshot {
+        Wrap { ListScreen(brandSample, {}, {}, { _, _, _ -> }, grouping = ListGrouping.MATERIAL) }
+    }
+    @Test fun listByBrandDark() = paparazzi.snapshot {
+        FilamentTheme(dark = true) { ListScreen(brandSample, {}, {}, { _, _, _ -> }, layout = ListLayout.TILES, grouping = ListGrouping.BRAND) }
+    }
     @Test fun brandsMaterial() = paparazzi.snapshot { Wrap { BrandScreen(brandSample, {}, by = StatsGroup.MATERIAL) } }
     @Test fun about() = paparazzi.snapshot { Wrap { AboutScreen("1.8", {}, {}) } }
     @Test fun correct() = paparazzi.snapshot { Wrap { CorrectRemainingDialog(sample[0], {}, {}) } }

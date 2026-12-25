@@ -60,8 +60,8 @@ fun ListScreen(
     onOpenArchive: () -> Unit = {},
     onOpenBrands: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
-    /** Zusätzlicher Bereich unter der Zusammenfassung (z. B. Marken-Leiste) */
-    header: (@Composable () -> Unit)? = null,
+    grouping: ListGrouping = ListGrouping.NONE,
+    onGroupingChange: (ListGrouping) -> Unit = {},
     update: UpdateInfo? = null,
     onDownloadUpdate: () -> Unit = {},
     onDismissUpdate: () -> Unit = {},
@@ -75,10 +75,14 @@ fun ListScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var usageFor by remember { mutableStateOf<Spool?>(null) }
     var groupDialog by remember { mutableStateOf<String?>(null) }
+    var brandFilter by rememberSaveable { mutableStateOf<String?>(null) }
 
     val materials = spools.map { it.material }.distinct().sorted()
+    val brandStats = remember(spools) { groupStats(spools, StatsGroup.BRAND) }
+    if (brandFilter != null && brandStats.none { it.title == brandFilter }) brandFilter = null
     val filtered = spools
         .filter { filter == null || it.material == filter }
+        .filter { brandFilter == null || it.brandLabel == brandFilter }
         .filter { q -> query.isBlank() || listOf(q.brand, q.line, q.colorName, q.material).any { it.contains(query.trim(), true) } }
     // Gleiche Rollen zu Gruppen zusammenfassen; innerhalb der Gruppe die angebrochene Rolle zuerst
     val shown: List<List<Spool>> = (if (groupSame) filtered.groupBy { it.groupKey }.values.toList() else filtered.map { listOf(it) })
@@ -91,6 +95,15 @@ fun ListScreen(
                 SortMode.NEWEST -> list.sortedByDescending { g -> g.maxOf { it.created } }
             }
         }
+    // Abschnitte je Marke/Material (Reihenfolge: meiste Rollen zuerst); ohne Gliederung ein Abschnitt ohne Kopf
+    val sections: List<Pair<StatGroup?, List<List<Spool>>>> = when (grouping) {
+        ListGrouping.NONE -> listOf(null to shown)
+        else -> {
+            val by = if (grouping == ListGrouping.BRAND) StatsGroup.BRAND else StatsGroup.MATERIAL
+            val keyOf: (Spool) -> String = if (by == StatsGroup.BRAND) { s -> s.brandLabel } else { s -> s.material }
+            groupStats(filtered, by).map { st -> st to shown.filter { keyOf(it[0]) == st.title } }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -181,7 +194,21 @@ fun ListScreen(
             val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
             if (update != null) item(span = full) { UpdateBanner(update, onDownloadUpdate, onDismissUpdate) }
             item(span = full) { SummaryCard(spools) }
-            if (header != null) item(span = full) { header() }
+            if (brandStats.size > 1) item(span = full) {
+                BrandStrip(brandStats, brandFilter, onSelect = { brandFilter = if (brandFilter == it) null else it }, onShowAll = onOpenBrands)
+            }
+            item(span = full) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ListGrouping.entries.forEachIndexed { i, g ->
+                        SegmentedButton(
+                            selected = grouping == g,
+                            onClick = { onGroupingChange(g) },
+                            shape = SegmentedButtonDefaults.itemShape(i, ListGrouping.entries.size),
+                            label = { Text(g.label, maxLines = 1) },
+                        )
+                    }
+                }
+            }
             if (materials.size > 1) item(span = full) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("Alle") }) }
@@ -190,20 +217,23 @@ fun ListScreen(
                     }
                 }
             }
-            items(shown, key = { g -> if (g.size == 1) "s${g[0].id}" else "g${g[0].groupKey}" }) { g ->
-                if (tiles) {
-                    SpoolTile(g, onClick = { if (g.size == 1) onOpen(g[0].id) else groupDialog = g[0].groupKey })
-                } else if (g.size == 1) {
-                    SpoolCard(g[0], onClick = { onOpen(g[0].id) }, onQuickUse = { usageFor = g[0] })
-                } else {
-                    val key = g[0].groupKey
-                    GroupCard(
-                        g,
-                        expanded = key in expanded,
-                        onToggle = { expanded = if (key in expanded) expanded - key else expanded + key },
-                        onOpen = onOpen,
-                        onQuickUse = { usageFor = it },
-                    )
+            sections.forEach { (head, groups) ->
+                if (head != null) item(span = full, key = "h:${head.title}") { SectionHeader(head) }
+                items(groups, key = { g -> if (g.size == 1) "s${g[0].id}" else "g${g[0].groupKey}" }) { g ->
+                    if (tiles) {
+                        SpoolTile(g, onClick = { if (g.size == 1) onOpen(g[0].id) else groupDialog = g[0].groupKey })
+                    } else if (g.size == 1) {
+                        SpoolCard(g[0], onClick = { onOpen(g[0].id) }, onQuickUse = { usageFor = g[0] })
+                    } else {
+                        val key = g[0].groupKey
+                        GroupCard(
+                            g,
+                            expanded = key in expanded,
+                            onToggle = { expanded = if (key in expanded) expanded - key else expanded + key },
+                            onOpen = onOpen,
+                            onQuickUse = { usageFor = it },
+                        )
+                    }
                 }
             }
             if (shown.isEmpty()) item(span = full) {
@@ -376,24 +406,72 @@ internal fun SpoolTile(g: List<Spool>, onClick: () -> Unit) {
     }
 }
 
-/** true: Spule immer ganz in der Filamentfarbe (Füllstand nur über den Balken). */
-val LocalFullColorSpools = staticCompositionLocalOf { false }
+/** Waagrechte Leiste mit einer kleinen Karte je Marke; Antippen filtert die Übersicht. */
+@Composable
+private fun BrandStrip(stats: List<StatGroup>, selected: String?, onSelect: (String) -> Unit, onShowAll: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Marken", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onShowAll, contentPadding = PaddingValues(horizontal = 4.dp)) { Text("Alle anzeigen ›") }
+        }
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(stats, key = { it.title }) { g ->
+                val sel = g.title == selected
+                Card(
+                    Modifier.width(132.dp).clickable { onSelect(g.title) },
+                    colors = if (sel) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                    else CardDefaults.cardColors(),
+                    border = if (sel) androidx.compose.foundation.BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
+                ) {
+                    Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(g.title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${rollsText(g.rolls)} · ${colorsText(g.colors.size)}", style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        ColorBar(g, 10)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Überschrift eines Abschnitts (Marke oder Material) mit Kennzahlen und Farbbalken. */
+@Composable
+private fun SectionHeader(g: StatGroup) {
+    Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(g.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 12.dp))
+            Text("${rollsText(g.rolls)} · ${colorsText(g.colors.size)} · ${fmtGrams(g.remaining)}",
+                style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+        ColorBar(g, 8)
+    }
+}
+
+/** Farbbalken: jede Farbe so breit wie ihr Anteil an den Rollen. */
+@Composable
+private fun ColorBar(g: StatGroup, height: Int) {
+    val shape = RoundedCornerShape((height / 2).dp)
+    Row(Modifier.fillMaxWidth().height(height.dp).clip(shape).border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)) {
+        g.colors.forEach { c -> Box(Modifier.weight(c.rolls.toFloat()).fillMaxHeight().background(Color(c.argb))) }
+    }
+}
 
 /** Stilisierte Spule: Ring in Filamentfarbe, dessen Dicke die Restmenge zeigt. */
 @Composable
 fun SpoolGraphic(color: Color, fraction: Float, modifier: Modifier = Modifier) {
     val rim = MaterialTheme.colorScheme.outlineVariant
-    val full = LocalFullColorSpools.current
     androidx.compose.foundation.Canvas(modifier) {
         val r = size.minDimension / 2
         val hub = r * 0.32f
         drawCircle(rim, r)
         drawCircle(Color.White.copy(alpha = 0.15f), r * 0.92f)
-        val filR = if (full) r * 0.9f else hub + (r * 0.9f - hub) * fraction.coerceIn(0f, 1f)
-        if (full || fraction > 0f) {
-            drawCircle(color, filR)
-            drawCircle(Color.Black.copy(alpha = 0.18f), filR, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f))
-        }
+        // Immer ganz in der Filamentfarbe – den Füllstand zeigt der Balken daneben
+        val filR = r * 0.9f
+        drawCircle(color, filR)
+        drawCircle(Color.Black.copy(alpha = 0.18f), filR, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f))
         drawCircle(rim, hub)
         drawCircle(Color.Black.copy(alpha = 0.25f), hub * 0.45f)
     }
