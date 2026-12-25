@@ -70,6 +70,7 @@ fun BrandScreen(
     onOpen: (Long) -> Unit = {},
     by: StatsGroup = StatsGroup.BRAND,
     onByChange: (StatsGroup) -> Unit = {},
+    showBack: Boolean = true,
 ) {
     var pick by remember { mutableStateOf<StatColor?>(null) }
     val stats = remember(spools, by) { groupStats(spools, by) }
@@ -79,7 +80,9 @@ fun BrandScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Marken & Farben") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") } },
+                navigationIcon = {
+                    if (showBack) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Zurück") }
+                },
             )
         },
     ) { pad ->

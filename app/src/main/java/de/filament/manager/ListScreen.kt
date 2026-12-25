@@ -60,6 +60,8 @@ fun ListScreen(
     onOpenArchive: () -> Unit = {},
     onOpenBrands: () -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    /** Zusätzlicher Bereich unter der Zusammenfassung (z. B. Marken-Leiste) */
+    header: (@Composable () -> Unit)? = null,
     update: UpdateInfo? = null,
     onDownloadUpdate: () -> Unit = {},
     onDismissUpdate: () -> Unit = {},
@@ -179,6 +181,7 @@ fun ListScreen(
             val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
             if (update != null) item(span = full) { UpdateBanner(update, onDownloadUpdate, onDismissUpdate) }
             item(span = full) { SummaryCard(spools) }
+            if (header != null) item(span = full) { header() }
             if (materials.size > 1) item(span = full) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { FilterChip(selected = filter == null, onClick = { filter = null }, label = { Text("Alle") }) }
@@ -373,17 +376,21 @@ internal fun SpoolTile(g: List<Spool>, onClick: () -> Unit) {
     }
 }
 
+/** true: Spule immer ganz in der Filamentfarbe (Füllstand nur über den Balken). */
+val LocalFullColorSpools = staticCompositionLocalOf { false }
+
 /** Stilisierte Spule: Ring in Filamentfarbe, dessen Dicke die Restmenge zeigt. */
 @Composable
 fun SpoolGraphic(color: Color, fraction: Float, modifier: Modifier = Modifier) {
     val rim = MaterialTheme.colorScheme.outlineVariant
+    val full = LocalFullColorSpools.current
     androidx.compose.foundation.Canvas(modifier) {
         val r = size.minDimension / 2
         val hub = r * 0.32f
         drawCircle(rim, r)
         drawCircle(Color.White.copy(alpha = 0.15f), r * 0.92f)
-        val filR = hub + (r * 0.9f - hub) * fraction.coerceIn(0f, 1f)
-        if (fraction > 0f) {
+        val filR = if (full) r * 0.9f else hub + (r * 0.9f - hub) * fraction.coerceIn(0f, 1f)
+        if (full || fraction > 0f) {
             drawCircle(color, filR)
             drawCircle(Color.Black.copy(alpha = 0.18f), filR, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5f))
         }
