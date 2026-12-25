@@ -71,6 +71,21 @@ fun FilamentTheme(
     MaterialTheme(colorScheme = scheme, shapes = if (dark) darkStyle.shapes else androidx.compose.material3.Shapes(), content = content)
 }
 
+/** Neutral kühles Dunkelgrau; Container (Zusammenfassung, Knöpfe, Auswahl) grau statt farbig. */
+private fun graphite(accent: Color, onAccent: Color) = darkColorScheme(
+    primary = accent, onPrimary = onAccent, secondary = accent, onSecondary = onAccent,
+    primaryContainer = Color(0xFF2B2E33), onPrimaryContainer = Color(0xFFE6E8EB),
+    secondaryContainer = Color(0xFF34373D), onSecondaryContainer = Color(0xFFE6E8EB),
+    tertiaryContainer = Color(0xFF2B2E33), onTertiaryContainer = Color(0xFFE6E8EB),
+    background = Color(0xFF131416), surface = Color(0xFF131416),
+    onBackground = Color(0xFFE6E8EB), onSurface = Color(0xFFE6E8EB),
+    surfaceVariant = Color(0xFF2C2F34), onSurfaceVariant = Color(0xFFA9AEB6),
+    surfaceContainerLowest = Color(0xFF0E0F11), surfaceContainerLow = Color(0xFF1A1B1E),
+    surfaceContainer = Color(0xFF1D1F22), surfaceContainerHigh = Color(0xFF212327),
+    surfaceContainerHighest = Color(0xFF24262A),
+    outline = Color(0xFF6E737B), outlineVariant = Color(0xFF3A3D43),
+)
+
 /** Farbkonzepte für das dunkle Erscheinungsbild. */
 enum class DarkStyle(val label: String, val scheme: androidx.compose.material3.ColorScheme, val shapes: androidx.compose.material3.Shapes) {
     /** Bisher: Petrol-Grün */
@@ -80,59 +95,14 @@ enum class DarkStyle(val label: String, val scheme: androidx.compose.material3.C
         secondaryContainer = Color(0xFF1F3B38), onSecondaryContainer = Color(0xFFCCE8E4),
     ), androidx.compose.material3.Shapes()),
 
-    /** Werkstatt: neutrales Graphit, Akzent Bernstein/Orange, eher eckig */
-    WORKSHOP("Werkstatt", darkColorScheme(
-        primary = Color(0xFFFFB74D), onPrimary = Color(0xFF3A2300), secondary = Color(0xFF90A4AE),
-        primaryContainer = Color(0xFF5A3A00), onPrimaryContainer = Color(0xFFFFDDB0),
-        secondaryContainer = Color(0xFF3A3530), onSecondaryContainer = Color(0xFFFFE0C2),
-        background = Color(0xFF151515), surface = Color(0xFF151515),
-        onBackground = Color(0xFFECE6E0), onSurface = Color(0xFFECE6E0),
-        surfaceVariant = Color(0xFF34302C), onSurfaceVariant = Color(0xFFC9C1B8),
-        surfaceContainerLowest = Color(0xFF0F0F0F), surfaceContainerLow = Color(0xFF1C1B1A),
-        surfaceContainer = Color(0xFF211F1E), surfaceContainerHigh = Color(0xFF2A2826),
-        surfaceContainerHighest = Color(0xFF2F2C2A),
-        outline = Color(0xFF8A8178), outlineVariant = Color(0xFF4A4540),
-    ), androidx.compose.material3.Shapes(
-        extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(2.dp),
-        small = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
-        medium = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
-        large = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-        extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-    )),
+    /** Graphit mit Petrol: neutral kühles Grau, Akzent wie im hellen Layout, Flächen grau statt farbig */
+    GRAPHITE_TEAL("Graphit · Petrol", graphite(accent = Color(0xFF5FC4B8), onAccent = Color(0xFF00201C)), androidx.compose.material3.Shapes()),
 
-    /** OLED: echtes Schwarz, Akzent Neon-Mint, sehr runde Formen */
-    OLED("OLED-Schwarz", darkColorScheme(
-        primary = Color(0xFF5CF2C8), onPrimary = Color(0xFF00382A), secondary = Color(0xFFFF6E9C),
-        primaryContainer = Color(0xFF003D2E), onPrimaryContainer = Color(0xFF9FFFE3),
-        secondaryContainer = Color(0xFF0F2A24), onSecondaryContainer = Color(0xFFB8FFE9),
-        background = Color.Black, surface = Color.Black,
-        onBackground = Color(0xFFF2F2F2), onSurface = Color(0xFFF2F2F2),
-        surfaceVariant = Color(0xFF222222), onSurfaceVariant = Color(0xFFB0B0B0),
-        surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0A0A0A),
-        surfaceContainer = Color(0xFF101010), surfaceContainerHigh = Color(0xFF141414),
-        surfaceContainerHighest = Color(0xFF161616),
-        outline = Color(0xFF5E5E5E), outlineVariant = Color(0xFF2C2C2C),
-    ), androidx.compose.material3.Shapes(
-        extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-        small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-        medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-        large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
-        extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
-    )),
+    /** Graphit mit Stahlblau: neutral kühles Grau, gedämpfter blauer Akzent */
+    GRAPHITE_BLUE("Graphit · Stahlblau", graphite(accent = Color(0xFF9DB7D5), onAccent = Color(0xFF0D1C2C)), androidx.compose.material3.Shapes()),
 
-    /** Mitternacht: tiefes Nachtblau, Akzent Himmelblau mit Koralle */
-    MIDNIGHT("Mitternacht", darkColorScheme(
-        primary = Color(0xFF8AB4F8), onPrimary = Color(0xFF0B2A5B), secondary = Color(0xFFFF8A80),
-        primaryContainer = Color(0xFF1E3A6E), onPrimaryContainer = Color(0xFFD6E3FF),
-        secondaryContainer = Color(0xFF243552), onSecondaryContainer = Color(0xFFD6E3FF),
-        background = Color(0xFF0E1522), surface = Color(0xFF0E1522),
-        onBackground = Color(0xFFE2E8F2), onSurface = Color(0xFFE2E8F2),
-        surfaceVariant = Color(0xFF2A3548), onSurfaceVariant = Color(0xFFB4C0D4),
-        surfaceContainerLowest = Color(0xFF0A101A), surfaceContainerLow = Color(0xFF131C2C),
-        surfaceContainer = Color(0xFF172133), surfaceContainerHigh = Color(0xFF1C2739),
-        surfaceContainerHighest = Color(0xFF212D41),
-        outline = Color(0xFF7B889E), outlineVariant = Color(0xFF34415A),
-    ), androidx.compose.material3.Shapes()),
+    /** Graphit pur: nahezu ohne Akzentfarbe, Farbe kommt nur von den Filamenten */
+    GRAPHITE_MONO("Graphit · Pur", graphite(accent = Color(0xFFE3E5E8), onAccent = Color(0xFF1A1B1E)), androidx.compose.material3.Shapes()),
 }
 
 /** Einfache Navigation: Liste -> Detail -> Bearbeiten, dazu Einstellungen und Archiv */

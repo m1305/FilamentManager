@@ -138,15 +138,15 @@ class ScreenshotTest {
             DetailScreen(sample[0], profiles, onSetProfile = {}, onBack = {}, onEdit = {}, onDelete = {}, onAddUsage = { _, _ -> }, onDeleteUsage = {})
         }
     }
-    @Test fun darkWorkshopTiles() = darkTiles(DarkStyle.WORKSHOP)
-    @Test fun darkWorkshopCards() = darkCards(DarkStyle.WORKSHOP)
-    @Test fun darkWorkshopDetail() = darkDetail(DarkStyle.WORKSHOP)
-    @Test fun darkOledTiles() = darkTiles(DarkStyle.OLED)
-    @Test fun darkOledCards() = darkCards(DarkStyle.OLED)
-    @Test fun darkOledDetail() = darkDetail(DarkStyle.OLED)
-    @Test fun darkMidnightTiles() = darkTiles(DarkStyle.MIDNIGHT)
-    @Test fun darkMidnightCards() = darkCards(DarkStyle.MIDNIGHT)
-    @Test fun darkMidnightDetail() = darkDetail(DarkStyle.MIDNIGHT)
+    @Test fun darkTealTiles() = darkTiles(DarkStyle.GRAPHITE_TEAL)
+    @Test fun darkTealCards() = darkCards(DarkStyle.GRAPHITE_TEAL)
+    @Test fun darkTealDetail() = darkDetail(DarkStyle.GRAPHITE_TEAL)
+    @Test fun darkBlueTiles() = darkTiles(DarkStyle.GRAPHITE_BLUE)
+    @Test fun darkBlueCards() = darkCards(DarkStyle.GRAPHITE_BLUE)
+    @Test fun darkBlueDetail() = darkDetail(DarkStyle.GRAPHITE_BLUE)
+    @Test fun darkMonoTiles() = darkTiles(DarkStyle.GRAPHITE_MONO)
+    @Test fun darkMonoCards() = darkCards(DarkStyle.GRAPHITE_MONO)
+    @Test fun darkMonoDetail() = darkDetail(DarkStyle.GRAPHITE_MONO)
     @Test fun usage() = paparazzi.snapshot { Wrap { UsageDialog(sample[0], {}, { _, _ -> }) } }
 
     @Test fun math() {
