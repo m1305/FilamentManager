@@ -204,7 +204,10 @@ fun ListScreen(
                             selected = grouping == g,
                             onClick = { onGroupingChange(g) },
                             shape = SegmentedButtonDefaults.itemShape(i, ListGrouping.entries.size),
-                            label = { Text(g.label, maxLines = 1) },
+                            icon = {},
+                            label = {
+                                Text(g.label, maxLines = 1, fontWeight = if (grouping == g) FontWeight.Bold else null)
+                            },
                         )
                     }
                 }

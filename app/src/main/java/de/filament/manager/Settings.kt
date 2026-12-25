@@ -13,7 +13,7 @@ enum class ThemeMode(val label: String) { SYSTEM("System"), LIGHT("Hell"), DARK(
 enum class ListLayout(val label: String) { CARDS("Karten"), TILES("Kacheln") }
 
 /** Gliederung der Übersicht: alle Rollen in einer Liste oder in Abschnitten je Marke bzw. Material */
-enum class ListGrouping(val label: String) { NONE("Alle"), BRAND("Nach Marke"), MATERIAL("Nach Material") }
+enum class ListGrouping(val label: String) { NONE("Alle"), BRAND("Marke"), MATERIAL("Material") }
 
 data class AppSettings(
     /** Materialien, die beim Anlegen angeboten werden (Reihenfolge wie Materials.densities) */
