@@ -10,3 +10,4 @@ screenshots*.png
 # Signaturschlüssel – niemals ins Repository!
 *.jks
 keystore.properties
+entwuerfe/

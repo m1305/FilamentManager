@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 class MainActivity : ComponentActivity() {
@@ -57,17 +58,81 @@ class MainActivity : ComponentActivity() {
 private val Teal = Color(0xFF00695C)
 
 @Composable
-fun FilamentTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
-    val scheme = if (dark) darkColorScheme(
-        primary = Color(0xFF4DB6AC), onPrimary = Color(0xFF00332E), secondary = Color(0xFFFF8A65),
-        primaryContainer = Color(0xFF004D40), onPrimaryContainer = Color(0xFFB2DFDB),
-        secondaryContainer = Color(0xFF1F3B38), onSecondaryContainer = Color(0xFFCCE8E4),
-    ) else lightColorScheme(
+fun FilamentTheme(
+    dark: Boolean = isSystemInDarkTheme(),
+    darkStyle: DarkStyle = DarkStyle.TEAL,
+    content: @Composable () -> Unit,
+) {
+    val scheme = if (dark) darkStyle.scheme else lightColorScheme(
         primary = Teal, secondary = Color(0xFFF4511E),
         primaryContainer = Color(0xFFB2DFDB), onPrimaryContainer = Color(0xFF00251F),
         secondaryContainer = Color(0xFFDCEFEC), onSecondaryContainer = Color(0xFF00201C),
     )
-    MaterialTheme(colorScheme = scheme, content = content)
+    MaterialTheme(colorScheme = scheme, shapes = if (dark) darkStyle.shapes else androidx.compose.material3.Shapes(), content = content)
+}
+
+/** Farbkonzepte für das dunkle Erscheinungsbild. */
+enum class DarkStyle(val label: String, val scheme: androidx.compose.material3.ColorScheme, val shapes: androidx.compose.material3.Shapes) {
+    /** Bisher: Petrol-Grün */
+    TEAL("Petrol", darkColorScheme(
+        primary = Color(0xFF4DB6AC), onPrimary = Color(0xFF00332E), secondary = Color(0xFFFF8A65),
+        primaryContainer = Color(0xFF004D40), onPrimaryContainer = Color(0xFFB2DFDB),
+        secondaryContainer = Color(0xFF1F3B38), onSecondaryContainer = Color(0xFFCCE8E4),
+    ), androidx.compose.material3.Shapes()),
+
+    /** Werkstatt: neutrales Graphit, Akzent Bernstein/Orange, eher eckig */
+    WORKSHOP("Werkstatt", darkColorScheme(
+        primary = Color(0xFFFFB74D), onPrimary = Color(0xFF3A2300), secondary = Color(0xFF90A4AE),
+        primaryContainer = Color(0xFF5A3A00), onPrimaryContainer = Color(0xFFFFDDB0),
+        secondaryContainer = Color(0xFF3A3530), onSecondaryContainer = Color(0xFFFFE0C2),
+        background = Color(0xFF151515), surface = Color(0xFF151515),
+        onBackground = Color(0xFFECE6E0), onSurface = Color(0xFFECE6E0),
+        surfaceVariant = Color(0xFF34302C), onSurfaceVariant = Color(0xFFC9C1B8),
+        surfaceContainerLowest = Color(0xFF0F0F0F), surfaceContainerLow = Color(0xFF1C1B1A),
+        surfaceContainer = Color(0xFF211F1E), surfaceContainerHigh = Color(0xFF2A2826),
+        surfaceContainerHighest = Color(0xFF2F2C2A),
+        outline = Color(0xFF8A8178), outlineVariant = Color(0xFF4A4540),
+    ), androidx.compose.material3.Shapes(
+        extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(2.dp),
+        small = androidx.compose.foundation.shape.RoundedCornerShape(4.dp),
+        medium = androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+        large = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+    )),
+
+    /** OLED: echtes Schwarz, Akzent Neon-Mint, sehr runde Formen */
+    OLED("OLED-Schwarz", darkColorScheme(
+        primary = Color(0xFF5CF2C8), onPrimary = Color(0xFF00382A), secondary = Color(0xFFFF6E9C),
+        primaryContainer = Color(0xFF003D2E), onPrimaryContainer = Color(0xFF9FFFE3),
+        secondaryContainer = Color(0xFF0F2A24), onSecondaryContainer = Color(0xFFB8FFE9),
+        background = Color.Black, surface = Color.Black,
+        onBackground = Color(0xFFF2F2F2), onSurface = Color(0xFFF2F2F2),
+        surfaceVariant = Color(0xFF222222), onSurfaceVariant = Color(0xFFB0B0B0),
+        surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF0A0A0A),
+        surfaceContainer = Color(0xFF101010), surfaceContainerHigh = Color(0xFF141414),
+        surfaceContainerHighest = Color(0xFF161616),
+        outline = Color(0xFF5E5E5E), outlineVariant = Color(0xFF2C2C2C),
+    ), androidx.compose.material3.Shapes(
+        extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+        small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+        medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+        large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+        extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+    )),
+
+    /** Mitternacht: tiefes Nachtblau, Akzent Himmelblau mit Koralle */
+    MIDNIGHT("Mitternacht", darkColorScheme(
+        primary = Color(0xFF8AB4F8), onPrimary = Color(0xFF0B2A5B), secondary = Color(0xFFFF8A80),
+        primaryContainer = Color(0xFF1E3A6E), onPrimaryContainer = Color(0xFFD6E3FF),
+        secondaryContainer = Color(0xFF243552), onSecondaryContainer = Color(0xFFD6E3FF),
+        background = Color(0xFF0E1522), surface = Color(0xFF0E1522),
+        onBackground = Color(0xFFE2E8F2), onSurface = Color(0xFFE2E8F2),
+        surfaceVariant = Color(0xFF2A3548), onSurfaceVariant = Color(0xFFB4C0D4),
+        surfaceContainerLowest = Color(0xFF0A101A), surfaceContainerLow = Color(0xFF131C2C),
+        surfaceContainer = Color(0xFF172133), surfaceContainerHigh = Color(0xFF1C2739),
+        surfaceContainerHighest = Color(0xFF212D41),
+        outline = Color(0xFF7B889E), outlineVariant = Color(0xFF34415A),
+    ), androidx.compose.material3.Shapes()),
 }
 
 /** Einfache Navigation: Liste -> Detail -> Bearbeiten, dazu Einstellungen und Archiv */
