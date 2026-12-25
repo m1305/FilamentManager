@@ -42,7 +42,7 @@ Benötigte Repository-Secrets: `KEYSTORE_BASE64` (`base64 -w0 filament-release.j
 - Übersicht als große Karten oder kompakte Kacheln (Symbol oben in der Übersicht oder Einstellungen → Übersicht)
 - Übersicht mit Marken-Leiste (antippen filtert) und Gliederung „Alle / Marke / Material“; Spulen immer ganz in Filamentfarbe
 - Seite „Über die App“ (Menü ⋮ oder Einstellungen): Lizenz, Quellcode, Datenschutz, Fremdlizenzen
-- Seite „Marken & Farben“ (Menü ⋮): Rollen und Farben je Marke oder je Material, Farbe antippen öffnet die Rolle
+- Seite „Marken & Farben“ (in der Übersicht über „Alle anzeigen ›“ bei den Marken): Rollen und Farben je Marke oder je Material, Farbe antippen öffnet die Rolle
 - Archiv für leere Rollen inkl. „Nachkaufen“
 - Eigene Farben: Farbwähler mit Farbcode, „Meine Farben“ (gespeichert, auch in Einstellungen verwaltbar) und „Zuletzt verwendet“
 - Datensicherung: Export/Import als JSON-Datei (Einstellungen → Datensicherung)

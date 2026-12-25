@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.ViewAgenda
@@ -121,15 +120,16 @@ fun ListScreen(
                     } else Text("Meine Filamente", fontWeight = FontWeight.SemiBold)
                 },
                 actions = {
+                    // Suche ganz links, direkt neben dem Suchfeld
+                    IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
+                        Icon(if (searching) Icons.Default.Close else Icons.Default.Search, "Suchen")
+                    }
                     // Umschalten zwischen großen Karten und kleinen Kacheln
                     IconButton(onClick = {
                         onLayoutChange(if (layout == ListLayout.TILES) ListLayout.CARDS else ListLayout.TILES)
                     }) {
                         if (layout == ListLayout.TILES) Icon(Icons.Default.ViewAgenda, "Als Karten anzeigen")
                         else Icon(Icons.Default.GridView, "Als Kacheln anzeigen")
-                    }
-                    IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                        Icon(if (searching) Icons.Default.Close else Icons.Default.Search, "Suchen")
                     }
                     Box {
                         IconButton(onClick = { sortMenu = true }) { Icon(Icons.AutoMirrored.Filled.Sort, "Sortieren") }
@@ -149,11 +149,6 @@ fun ListScreen(
                                 text = { Text("Einstellungen") },
                                 leadingIcon = { Icon(Icons.Default.Settings, null) },
                                 onClick = { moreMenu = false; onOpenSettings() },
-                            )
-                            DropdownMenuItem(
-                                text = { Text("Marken & Farben") },
-                                leadingIcon = { Icon(Icons.Default.Palette, null) },
-                                onClick = { moreMenu = false; onOpenBrands() },
                             )
                             DropdownMenuItem(
                                 text = { Text(if (archivedCount > 0) "Archiv ($archivedCount)" else "Archiv") },
