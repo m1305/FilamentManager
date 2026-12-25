@@ -60,15 +60,14 @@ private val Teal = Color(0xFF00695C)
 @Composable
 fun FilamentTheme(
     dark: Boolean = isSystemInDarkTheme(),
-    darkStyle: DarkStyle = DarkStyle.TEAL,
     content: @Composable () -> Unit,
 ) {
-    val scheme = if (dark) darkStyle.scheme else lightColorScheme(
+    val scheme = if (dark) DarkScheme else lightColorScheme(
         primary = Teal, secondary = Color(0xFFF4511E),
         primaryContainer = Color(0xFFB2DFDB), onPrimaryContainer = Color(0xFF00251F),
         secondaryContainer = Color(0xFFDCEFEC), onSecondaryContainer = Color(0xFF00201C),
     )
-    MaterialTheme(colorScheme = scheme, shapes = if (dark) darkStyle.shapes else androidx.compose.material3.Shapes(), content = content)
+    MaterialTheme(colorScheme = scheme, content = content)
 }
 
 /**
@@ -90,24 +89,8 @@ private fun graphite(bg: Long, card: Long, accent: Long, onAccent: Long, tint: L
     outline = Color(0xFF6E737B), outlineVariant = Color(0xFF44474D),
 )
 
-/** Farbkonzepte für das dunkle Erscheinungsbild. */
-enum class DarkStyle(val label: String, val scheme: androidx.compose.material3.ColorScheme, val shapes: androidx.compose.material3.Shapes) {
-    /** Bisher: Petrol-Grün */
-    TEAL("Petrol", darkColorScheme(
-        primary = Color(0xFF4DB6AC), onPrimary = Color(0xFF00332E), secondary = Color(0xFFFF8A65),
-        primaryContainer = Color(0xFF004D40), onPrimaryContainer = Color(0xFFB2DFDB),
-        secondaryContainer = Color(0xFF1F3B38), onSecondaryContainer = Color(0xFFCCE8E4),
-    ), androidx.compose.material3.Shapes()),
-
-    /** Anthrazit: mittleres Grau wie Google-Apps, weicher Kontrast, Akzent Petrol */
-    GRAPHITE_TEAL("Anthrazit", graphite(bg = 0xFF202124, card = 0xFF303134, accent = 0xFF6FD3C7, onAccent = 0xFF00201C, tint = 0xFF2E4A47), androidx.compose.material3.Shapes()),
-
-    /** Tiefschwarz: fast schwarzer Hintergrund, klar abgesetzte Karten, Akzent Weiß */
-    GRAPHITE_MONO("Tiefschwarz", graphite(bg = 0xFF0A0A0B, card = 0xFF1C1C1E, accent = 0xFFFFFFFF, onAccent = 0xFF111111, tint = 0xFF3A3A3D), androidx.compose.material3.Shapes()),
-
-    /** Schiefer: kühles Blaugrau, Akzent Stahlblau */
-    GRAPHITE_BLUE("Schiefer", graphite(bg = 0xFF161A1F, card = 0xFF232A32, accent = 0xFF8FB8E8, onAccent = 0xFF0B1D33, tint = 0xFF2E3F55, sub = 0xFFA3AEBB), androidx.compose.material3.Shapes()),
-}
+/** Dunkles Erscheinungsbild "Anthrazit": neutrales Dunkelgrau mit Petrol-Akzent wie im hellen Layout. */
+private val DarkScheme = graphite(bg = 0xFF202124, card = 0xFF303134, accent = 0xFF6FD3C7, onAccent = 0xFF00201C, tint = 0xFF2E4A47)
 
 /** Einfache Navigation: Liste -> Detail -> Bearbeiten, dazu Einstellungen und Archiv */
 @Composable

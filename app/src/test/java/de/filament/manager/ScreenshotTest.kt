@@ -126,27 +126,11 @@ class ScreenshotTest {
     @Test fun brandsMaterial() = paparazzi.snapshot { Wrap { BrandScreen(brandSample, {}, by = StatsGroup.MATERIAL) } }
     @Test fun about() = paparazzi.snapshot { Wrap { AboutScreen("1.8", {}, {}) } }
     @Test fun correct() = paparazzi.snapshot { Wrap { CorrectRemainingDialog(sample[0], {}, {}) } }
-    // Entwürfe dunkle Farbkonzepte: Kacheln nach Marke, Karten, Detail
-    private fun darkTiles(st: DarkStyle) = paparazzi.snapshot {
-        FilamentTheme(dark = true, darkStyle = st) { ListScreen(brandSample, {}, {}, { _, _, _ -> }, layout = ListLayout.TILES, grouping = ListGrouping.BRAND) }
-    }
-    private fun darkCards(st: DarkStyle) = paparazzi.snapshot {
-        FilamentTheme(dark = true, darkStyle = st) { ListScreen(brandSample, {}, {}, { _, _, _ -> }) }
-    }
-    private fun darkDetail(st: DarkStyle) = paparazzi.snapshot {
-        FilamentTheme(dark = true, darkStyle = st) {
+    @Test fun detailDark() = paparazzi.snapshot {
+        FilamentTheme(dark = true) {
             DetailScreen(sample[0], profiles, onSetProfile = {}, onBack = {}, onEdit = {}, onDelete = {}, onAddUsage = { _, _ -> }, onDeleteUsage = {})
         }
     }
-    @Test fun darkTealTiles() = darkTiles(DarkStyle.GRAPHITE_TEAL)
-    @Test fun darkTealCards() = darkCards(DarkStyle.GRAPHITE_TEAL)
-    @Test fun darkTealDetail() = darkDetail(DarkStyle.GRAPHITE_TEAL)
-    @Test fun darkBlueTiles() = darkTiles(DarkStyle.GRAPHITE_BLUE)
-    @Test fun darkBlueCards() = darkCards(DarkStyle.GRAPHITE_BLUE)
-    @Test fun darkBlueDetail() = darkDetail(DarkStyle.GRAPHITE_BLUE)
-    @Test fun darkMonoTiles() = darkTiles(DarkStyle.GRAPHITE_MONO)
-    @Test fun darkMonoCards() = darkCards(DarkStyle.GRAPHITE_MONO)
-    @Test fun darkMonoDetail() = darkDetail(DarkStyle.GRAPHITE_MONO)
     @Test fun usage() = paparazzi.snapshot { Wrap { UsageDialog(sample[0], {}, { _, _ -> }) } }
 
     @Test fun math() {

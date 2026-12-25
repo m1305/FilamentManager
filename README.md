@@ -34,7 +34,7 @@ Bei gleicher `versionName` wird die APK im bestehenden Release ersetzt – für 
 Benötigte Repository-Secrets: `KEYSTORE_BASE64` (`base64 -w0 filament-release.jks`),
 `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
 
-## Funktionen (Stand 2.0)
+## Funktionen (Stand 2.1)
 - Rollen mit Verbrauch in Gramm, Metern oder per Waage; berechnete Restmenge und Restlänge
 - Restmenge korrigieren (Detailseite → ⋮): Differenz wird als „Korrektur“ im Verlauf eingetragen
 - Filament-Datenbank (Hersteller/Farbe auswählen) und Druckeinstellungen für den Bambu Lab A1
