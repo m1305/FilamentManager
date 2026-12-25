@@ -71,19 +71,23 @@ fun FilamentTheme(
     MaterialTheme(colorScheme = scheme, shapes = if (dark) darkStyle.shapes else androidx.compose.material3.Shapes(), content = content)
 }
 
-/** Neutral kühles Dunkelgrau; Container (Zusammenfassung, Knöpfe, Auswahl) grau statt farbig. */
-private fun graphite(accent: Color, onAccent: Color) = darkColorScheme(
-    primary = accent, onPrimary = onAccent, secondary = accent, onSecondary = onAccent,
-    primaryContainer = Color(0xFF2B2E33), onPrimaryContainer = Color(0xFFE6E8EB),
-    secondaryContainer = Color(0xFF34373D), onSecondaryContainer = Color(0xFFE6E8EB),
-    tertiaryContainer = Color(0xFF2B2E33), onTertiaryContainer = Color(0xFFE6E8EB),
-    background = Color(0xFF131416), surface = Color(0xFF131416),
-    onBackground = Color(0xFFE6E8EB), onSurface = Color(0xFFE6E8EB),
-    surfaceVariant = Color(0xFF2C2F34), onSurfaceVariant = Color(0xFFA9AEB6),
-    surfaceContainerLowest = Color(0xFF0E0F11), surfaceContainerLow = Color(0xFF1A1B1E),
-    surfaceContainer = Color(0xFF1D1F22), surfaceContainerHigh = Color(0xFF212327),
-    surfaceContainerHighest = Color(0xFF24262A),
-    outline = Color(0xFF6E737B), outlineVariant = Color(0xFF3A3D43),
+/**
+ * Neutrales Dunkelgrau. [bg] Hintergrund, [card] Karten, [accent] Akzent; Auswahl/Knöpfe leicht im Akzent getönt,
+ * große Flächen (Zusammenfassung) bleiben grau.
+ */
+private fun graphite(bg: Long, card: Long, accent: Long, onAccent: Long, tint: Long, text: Long = 0xFFE8EAED, sub: Long = 0xFFA8ADB4) = darkColorScheme(
+    primary = Color(accent), onPrimary = Color(onAccent), secondary = Color(accent), onSecondary = Color(onAccent),
+    primaryContainer = Color(tint), onPrimaryContainer = Color(text),
+    secondaryContainer = Color(tint), onSecondaryContainer = Color(text),
+    background = Color(bg), surface = Color(bg),
+    onBackground = Color(text), onSurface = Color(text),
+    // etwas heller als die Karten (Balken-Hintergrund); darf nicht gleich der Kartenfarbe sein,
+    // sonst wird der Text auf Karten grau statt weiß
+    surfaceVariant = androidx.compose.ui.graphics.lerp(Color(card), Color.White, 0.08f), onSurfaceVariant = Color(sub),
+    surfaceContainerLowest = Color(bg), surfaceContainerLow = Color(card),
+    surfaceContainer = Color(card), surfaceContainerHigh = Color(card),
+    surfaceContainerHighest = Color(card),
+    outline = Color(0xFF6E737B), outlineVariant = Color(0xFF44474D),
 )
 
 /** Farbkonzepte für das dunkle Erscheinungsbild. */
@@ -95,14 +99,14 @@ enum class DarkStyle(val label: String, val scheme: androidx.compose.material3.C
         secondaryContainer = Color(0xFF1F3B38), onSecondaryContainer = Color(0xFFCCE8E4),
     ), androidx.compose.material3.Shapes()),
 
-    /** Graphit mit Petrol: neutral kühles Grau, Akzent wie im hellen Layout, Flächen grau statt farbig */
-    GRAPHITE_TEAL("Graphit · Petrol", graphite(accent = Color(0xFF5FC4B8), onAccent = Color(0xFF00201C)), androidx.compose.material3.Shapes()),
+    /** Anthrazit: mittleres Grau wie Google-Apps, weicher Kontrast, Akzent Petrol */
+    GRAPHITE_TEAL("Anthrazit", graphite(bg = 0xFF202124, card = 0xFF303134, accent = 0xFF6FD3C7, onAccent = 0xFF00201C, tint = 0xFF2E4A47), androidx.compose.material3.Shapes()),
 
-    /** Graphit mit Stahlblau: neutral kühles Grau, gedämpfter blauer Akzent */
-    GRAPHITE_BLUE("Graphit · Stahlblau", graphite(accent = Color(0xFF9DB7D5), onAccent = Color(0xFF0D1C2C)), androidx.compose.material3.Shapes()),
+    /** Tiefschwarz: fast schwarzer Hintergrund, klar abgesetzte Karten, Akzent Weiß */
+    GRAPHITE_MONO("Tiefschwarz", graphite(bg = 0xFF0A0A0B, card = 0xFF1C1C1E, accent = 0xFFFFFFFF, onAccent = 0xFF111111, tint = 0xFF3A3A3D), androidx.compose.material3.Shapes()),
 
-    /** Graphit pur: nahezu ohne Akzentfarbe, Farbe kommt nur von den Filamenten */
-    GRAPHITE_MONO("Graphit · Pur", graphite(accent = Color(0xFFE3E5E8), onAccent = Color(0xFF1A1B1E)), androidx.compose.material3.Shapes()),
+    /** Schiefer: kühles Blaugrau, Akzent Stahlblau */
+    GRAPHITE_BLUE("Schiefer", graphite(bg = 0xFF161A1F, card = 0xFF232A32, accent = 0xFF8FB8E8, onAccent = 0xFF0B1D33, tint = 0xFF2E3F55, sub = 0xFFA3AEBB), androidx.compose.material3.Shapes()),
 }
 
 /** Einfache Navigation: Liste -> Detail -> Bearbeiten, dazu Einstellungen und Archiv */
